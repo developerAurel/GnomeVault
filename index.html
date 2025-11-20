@@ -2,30 +2,45 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GENOME VAULT - Extended Pitch Deck</title>
-    <style>
-        /* --- FONTS & RESET --- */
-        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap');
-        @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css');
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GENOME VAULT - Interactive Deck</title>
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
+    <!-- --- LIBRARIES --- -->
+    <!-- QR Code Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- PeerJS for Real-Time Sync (Hosted on their cloud, but works with your domain) -->
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+
+    <style>
+        /* --- MERGED STYLES --- */
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap');
+
+        :root {
+            --bg-deep: #050b14;
+            --bg-panel: rgba(10, 20, 40, 0.85);
+            --primary-cyan: #00f3ff;
+            --primary-purple: #bc13fe;
+            --accent-green: #0aff00;
+            --accent-amber: #ffaa00;
+            --accent-red: #ff0055;
+            --text-main: #e6f1ff;
         }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
             font-family: 'Rajdhani', sans-serif;
-            background-color: #050b14;
-            color: #e6f1ff;
+            background-color: var(--bg-deep);
+            color: var(--text-main);
             overflow: hidden;
             height: 100vh;
             width: 100vw;
             background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
         }
 
-        /* --- ANIMATED BACKGROUND --- */
+        /* --- ANIMATIONS --- */
         .background-mesh {
             position: absolute;
             top: 0; left: 0; width: 100%; height: 100%;
@@ -38,218 +53,308 @@
             transform-style: preserve-3d;
             animation: gridMove 20s linear infinite;
         }
+        @keyframes gridMove { 0% { transform: translateY(0); } 100% { transform: translateY(50px); } }
 
-        @keyframes gridMove {
-            0% { transform: translateY(0); }
-            100% { transform: translateY(50px); }
-        }
-
-        /* --- UTILITIES --- */
-        .text-cyan { color: #00f3ff; text-shadow: 0 0 10px rgba(0, 243, 255, 0.4); }
-        .text-purple { color: #bc13fe; text-shadow: 0 0 10px rgba(188, 19, 254, 0.4); }
-        .text-green { color: #0aff00; text-shadow: 0 0 10px rgba(10, 255, 0, 0.4); }
-        .text-amber { color: #ffaa00; text-shadow: 0 0 10px rgba(255, 170, 0, 0.4); }
-        .text-white { color: #ffffff; }
+        /* --- TYPOGRAPHY & UTILS --- */
+        .text-cyan { color: var(--primary-cyan); text-shadow: 0 0 10px rgba(0, 243, 255, 0.4); }
+        .text-purple { color: var(--primary-purple); text-shadow: 0 0 10px rgba(188, 19, 254, 0.4); }
+        .text-green { color: var(--accent-green); text-shadow: 0 0 10px rgba(10, 255, 0, 0.4); }
+        .text-amber { color: var(--accent-amber); text-shadow: 0 0 10px rgba(255, 170, 0, 0.4); }
+        .text-red { color: var(--accent-red); text-shadow: 0 0 10px rgba(255, 0, 85, 0.4); }
+        .text-white { color: #fff; }
         .orbitron { font-family: 'Orbitron', sans-serif; }
-        .hidden { display: none; }
+        .hidden { display: none !important; }
         .bold { font-weight: 700; }
 
-        /* --- SLIDE CONTAINER --- */
-        #presentation-container {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .slide {
-            position: absolute;
-            width: 1280px;
-            height: 720px;
-            opacity: 0;
-            visibility: hidden;
-            transition: all 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-            transform: scale(0.9);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-
-            /* Glassmorphism & Border */
-            background: rgba(10, 20, 40, 0.85);
-            border: 1px solid rgba(0, 243, 255, 0.1);
-            border-radius: 20px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.05);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            padding: 40px;
-            z-index: 0;
-        }
-
-        .slide.active {
-            opacity: 1;
-            visibility: visible;
-            transform: scale(1);
-            z-index: 10;
-        }
-
-        /* --- TYPOGRAPHY --- */
         h1 {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 3.5rem;
-            margin-bottom: 30px;
-            text-align: center;
-            letter-spacing: 4px;
+            font-family: 'Orbitron', sans-serif; font-size: 3.5rem; margin-bottom: 30px;
+            text-align: center; letter-spacing: 4px;
             background: linear-gradient(to right, #fff, #00f3ff);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
             text-transform: uppercase;
         }
-
         h2 { font-size: 2rem; margin-bottom: 20px; color: #ccd6f6; text-align: center; font-weight: 300; }
         h3 { font-family: 'Orbitron', sans-serif; font-size: 1.4rem; margin-bottom: 15px; color: #8892b0; text-transform: uppercase; letter-spacing: 2px; }
         p { font-size: 1.3rem; line-height: 1.5; max-width: 950px; text-align: center; color: #a8b2d1; margin-bottom: 20px; }
 
-        /* --- LAYOUTS --- */
-        .content-row {
-            display: flex;
-            flex-direction: row;
-            align-items: flex-start;
-            justify-content: center;
-            width: 100%;
-            gap: 40px;
-            height: 100%;
+        /* --- APP MODES --- */
+        #app-presenter, #app-viewer { width: 100%; height: 100%; position: relative; }
+
+        /* --- PRESENTER LAYOUT --- */
+        #presentation-container {
+            position: relative; width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
         }
 
-        .col {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100%;
+        .slide {
+            position: absolute;
+            width: 90%; max-width: 1400px; height: 85%;
+            opacity: 0; visibility: hidden;
+            transition: all 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+            transform: scale(0.95) translateY(20px);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: var(--bg-panel);
+            border: 1px solid rgba(0, 243, 255, 0.1);
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            padding: 40px;
+            z-index: 0;
         }
+        .slide.active { opacity: 1; visibility: visible; transform: scale(1) translateY(0); z-index: 10; }
 
-        .grid-2x2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            grid-template-rows: 1fr 1fr;
-            gap: 30px;
-            width: 90%;
-            height: 70%;
-        }
+        /* --- COMPONENTS --- */
+        .content-row { display: flex; flex-direction: row; align-items: flex-start; justify-content: center; width: 100%; gap: 40px; height: 100%; }
+        .col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; }
+        .grid-2x2 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 30px; width: 90%; height: 70%; }
 
         .card {
-            background: rgba(255,255,255,0.03);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 15px;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            transition: transform 0.3s;
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 15px; padding: 20px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; transition: transform 0.3s; width: 100%; height: 100%;
         }
-        .card:hover { background: rgba(255,255,255,0.06); border-color: #00f3ff; transform: translateY(-5px); }
+        .card:hover { background: rgba(255,255,255,0.06); border-color: var(--primary-cyan); transform: translateY(-5px); }
 
-        /* --- COMPONENT: DNA HELIX --- */
-        .helix-container {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 120px;
-            perspective: 1000px;
-            margin-bottom: 20px;
-        }
-        .strand { display: flex; gap: 15px; }
-        .pair {
-            width: 10px; height: 80px; background: #00f3ff; border-radius: 5px;
-            animation: spin 2s infinite ease-in-out; opacity: 0.7;
-        }
-        .pair:nth-child(odd) { background: #bc13fe; }
-        @keyframes spin {
-            0% { transform: scaleY(1); opacity: 0.3; }
-            50% { transform: scaleY(0.4); opacity: 1; box-shadow: 0 0 15px currentColor; }
-            100% { transform: scaleY(1); opacity: 0.3; }
-        }
+        .table-custom { width: 90%; border-collapse: collapse; margin-top: 20px; }
+        .table-custom th, .table-custom td { border: 1px solid rgba(255,255,255,0.1); padding: 15px; text-align: center; font-size: 1.2rem; }
+        .table-custom th { background: rgba(0, 243, 255, 0.1); color: var(--primary-cyan); font-family: 'Orbitron'; }
 
-        /* --- COMPONENT: COUNTER --- */
-        .counter-container {
-            background: rgba(0,0,0,0.3); padding: 30px; border-radius: 15px; border: 1px solid #bc13fe;
-            text-align: center; margin-top: 20px; box-shadow: 0 0 30px rgba(188, 19, 254, 0.2);
-        }
+        /* Helix */
+        .helix-container { display: flex; justify-content: center; height: 100px; margin-bottom: 20px; }
+        .pair { width: 8px; height: 100%; background: var(--primary-cyan); border-radius: 4px; margin: 0 8px; animation: spin 2s infinite ease-in-out; opacity: 0.7; }
+        .pair:nth-child(odd) { background: var(--primary-purple); animation-delay: 1s; }
+        @keyframes spin { 0%, 100% { transform: scaleY(0.2); opacity: 0.3; } 50% { transform: scaleY(1); opacity: 1; box-shadow: 0 0 15px currentColor; } }
+
+        /* Counters & Inputs */
+        .counter-container { background: rgba(0,0,0,0.3); padding: 30px; border-radius: 15px; border: 1px solid var(--primary-purple); text-align: center; margin-top: 20px; }
         #data-counter { font-family: 'Orbitron', sans-serif; font-size: 3.5rem; color: #fff; margin: 10px 0; }
-        .live-indicator {
-            display: inline-block; width: 12px; height: 12px; background: #ff0055; border-radius: 50%;
-            margin-right: 10px; animation: blink 1s infinite;
-        }
-        @keyframes blink { 50% { opacity: 0; } }
 
-        /* --- COMPONENT: SLIDER --- */
-        .decay-container { width: 80%; background: rgba(0,0,0,0.5); padding: 30px; border-radius: 20px; border: 1px solid #bc13fe; text-align: center; }
-        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; margin-top: 20px;}
-        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 25px; width: 25px; border-radius: 50%; background: #bc13fe; cursor: pointer; margin-top: -10px; box-shadow: 0 0 15px #bc13fe; }
-        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 5px; cursor: pointer; background: #333; border-radius: 5px; }
+        .encoder-box { width: 100%; max-width: 800px; background: rgba(0,0,0,0.4); padding: 20px; border-radius: 15px; border: 1px solid var(--primary-cyan); display: flex; flex-direction: column; gap: 15px; }
+        .input-group { width: 100%; }
+        input[type="text"] { background: rgba(255,255,255,0.05); border: 1px solid #233554; color: #fff; padding: 15px; font-size: 1.2rem; border-radius: 5px; width: 100%; font-family: 'Rajdhani'; outline: none; }
+        .output-display { background: rgba(0, 243, 255, 0.05); padding: 15px; border-radius: 5px; font-family: 'Courier New', monospace; min-height: 50px; border-left: 3px solid var(--primary-cyan); text-align: left; word-break: break-all; }
 
-        /* --- COMPONENT: ENCODER --- */
-        .encoder-box { width: 100%; max-width: 800px; background: rgba(0,0,0,0.4); padding: 20px; border-radius: 15px; border: 1px solid #00f3ff; display: flex; flex-direction: column; gap: 15px; }
-        input[type="text"] { background: rgba(255,255,255,0.05); border: 1px solid #233554; color: #fff; padding: 15px; font-size: 1.2rem; border-radius: 5px; width: 100%; font-family: 'Rajdhani'; }
-        .output-display { background: rgba(0, 243, 255, 0.05); padding: 15px; border-radius: 5px; font-family: 'Courier New', monospace; min-height: 50px; border-left: 3px solid #00f3ff; text-align: left;}
-
-        /* --- COMPONENT: CHARTS --- */
+        /* Charts */
         .bar-chart { display: flex; align-items: flex-end; gap: 40px; height: 300px; border-bottom: 2px solid rgba(255,255,255,0.2); padding-bottom: 10px; width: 100%; justify-content: center;}
         .bar { width: 80px; border-radius: 5px 5px 0 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; font-weight: bold; color: #fff; position: relative; transition: height 1.5s ease; }
         .bar span { position: absolute; bottom: -30px; color: #a8b2d1; width: 120px; text-align: center; font-size: 0.9rem; }
         .bar-label-top { position: absolute; top: -30px; color: #fff; font-weight: bold; }
 
-        /* --- COMPONENT: COMPETITIVE MATRIX --- */
-        .matrix-container { position: relative; width: 600px; height: 400px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; margin: 20px auto; }
-        .matrix-dot { position: absolute; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; transition: all 0.3s; cursor: pointer; }
-        .matrix-dot:hover { transform: scale(1.5); z-index: 100; }
-        .matrix-dot .tooltip { opacity: 0; position: absolute; top: -40px; background: #000; padding: 5px 10px; border-radius: 5px; white-space: nowrap; transition: opacity 0.3s; border: 1px solid #555; font-size: 1rem; pointer-events: none;}
-        .matrix-dot:hover .tooltip { opacity: 1; }
-        .axis-label { position: absolute; font-family: 'Orbitron'; color: #8892b0; font-size: 0.9rem; }
+        /* POLL CHARTS */
+        .poll-container { width: 80%; margin-top: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .poll-row { display: flex; align-items: center; gap: 20px; width: 100%; }
+        .poll-label { width: 200px; text-align: right; font-size: 1.1rem; color: #a8b2d1; }
+        .poll-bar-track { flex: 1; height: 30px; background: rgba(255,255,255,0.05); border-radius: 5px; overflow: hidden; position: relative; }
+        .poll-bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary-cyan), var(--primary-purple)); width: 0%; transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); position: relative; }
+        .poll-count { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-weight: bold; color: #fff; text-shadow: 0 0 5px #000; font-size: 0.9rem;}
 
-        /* --- COMPONENT: ROADMAP --- */
+        /* Matrix */
+        .matrix-container { position: relative; width: 600px; height: 400px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; margin: 20px auto; }
+        .axis-label { position: absolute; color: #888; font-family: 'Orbitron'; font-size: 0.8rem; }
+        .matrix-dot { position: absolute; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; transition: all 0.3s; cursor: pointer; }
+        .matrix-dot:hover { transform: scale(1.5); z-index: 100; }
+        .matrix-dot .tooltip { opacity: 0; position: absolute; top: -40px; background: #000; padding: 5px; border: 1px solid #555; font-size: 0.8rem; white-space: nowrap; pointer-events: none; transition: 0.3s; }
+        .matrix-dot:hover .tooltip { opacity: 1; }
+
+        /* Roadmap */
         .roadmap-container { display: flex; justify-content: space-between; width: 90%; position: relative; margin-top: 40px; }
         .roadmap-line { position: absolute; top: 25px; left: 0; width: 100%; height: 4px; background: #333; z-index: -1; }
-        .roadmap-point { width: 50px; height: 50px; background: #1a1a2e; border: 2px solid #00f3ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s; position: relative; z-index: 2;}
-        .roadmap-point.active { background: #00f3ff; color: #000; box-shadow: 0 0 20px rgba(0, 243, 255, 0.6); transform: scale(1.2); }
-        .point-label { position: absolute; top: -35px; width: 120px; text-align: center; color: #ccd6f6; font-weight: bold; font-size: 0.9rem; }
+        .roadmap-point { width: 50px; height: 50px; background: #1a1a2e; border: 2px solid var(--primary-cyan); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s; z-index: 2; color: #fff; font-family: 'Orbitron'; }
+        .roadmap-point.active { background: var(--primary-cyan); color: #000; transform: scale(1.2); box-shadow: 0 0 20px var(--primary-cyan); }
+        .point-label { position: absolute; top: -40px; white-space: nowrap; color: #fff; }
 
-        /* --- CONTROLS --- */
-        .controls { position: absolute; bottom: 20px; right: 40px; display: flex; gap: 20px; z-index: 100; }
-        button { background: rgba(0, 243, 255, 0.1); border: 1px solid #00f3ff; color: #00f3ff; padding: 10px 25px; border-radius: 30px; cursor: pointer; font-family: 'Orbitron'; transition: 0.3s; text-transform: uppercase; font-size: 0.9rem; }
-        button:hover { background: #00f3ff; color: #000; box-shadow: 0 0 20px rgba(0, 243, 255, 0.6); }
-        .slide-counter { position: absolute; bottom: 25px; left: 40px; color: rgba(255,255,255,0.5); font-family: 'Orbitron'; font-size: 1.2rem;}
+        /* Glow Orb */
+        .glow-orb-container { position: relative; width: 300px; height: 300px; display: flex; align-items: center; justify-content: center; }
+        .glow-orb { position: absolute; width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at center, rgba(0, 243, 255, 0.1), transparent 70%); border: 1px solid rgba(0, 243, 255, 0.3); box-shadow: 0 0 50px rgba(0, 243, 255, 0.2); animation: pulseOrb 3s infinite; }
+        .orb-inner { position: absolute; width: 80%; height: 80%; border-radius: 50%; border: 2px dashed var(--primary-purple); animation: rotateOrb 20s linear infinite; }
+        @keyframes pulseOrb { 0% { transform: scale(1); opacity: 0.5; } 50% { transform: scale(1.1); opacity: 1; box-shadow: 0 0 80px rgba(0, 243, 255, 0.5); } 100% { transform: scale(1); opacity: 0.5; } }
+        @keyframes rotateOrb { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
-        /* --- SPEAKER TAG --- */
-        .speaker-tag {
-            position: absolute; top: 20px; right: 30px;
-            font-family: 'Orbitron'; font-size: 0.8rem; color: rgba(255,255,255,0.3);
-            border: 1px solid rgba(255,255,255,0.1); padding: 5px 15px; border-radius: 15px;
+        /* Decay Slider */
+        .decay-container { width: 80%; background: rgba(0,0,0,0.5); padding: 30px; border-radius: 20px; border: 1px solid var(--primary-purple); text-align: center; }
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; margin-top: 20px;}
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 25px; width: 25px; border-radius: 50%; background: var(--primary-purple); cursor: pointer; margin-top: -10px; box-shadow: 0 0 15px var(--primary-purple); }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 5px; cursor: pointer; background: #333; border-radius: 5px; }
+
+        /* --- FIRE FX for SLIDE 28 --- */
+        @keyframes flicker { 0% {transform: scale(1); opacity: 1;} 100% {transform: scale(1.5) translateY(-100px); opacity: 0;} }
+        .fire-particle { position: absolute; width: 20px; height: 20px; background: #ff5500; border-radius: 50%; filter: blur(5px); animation: flicker 1s linear forwards; }
+        .charred { filter: grayscale(100%) brightness(20%); transform: scale(0.8) rotate(10deg) !important; }
+
+        /* --- STYLES FOR NEW SLIDE 10 (1 GRAM VIZ) --- */
+        .test-tube { width: 40px; height: 150px; border: 3px solid rgba(255,255,255,0.5); border-top: none; border-radius: 0 0 20px 20px; position: relative; overflow: hidden; background: rgba(255,255,255,0.05); }
+        .liquid { position: absolute; bottom: 0; left: 0; width: 100%; height: 30%; background: var(--primary-purple); box-shadow: 0 0 20px var(--primary-purple); animation: slosh 3s infinite ease-in-out; }
+        @keyframes slosh { 0%, 100% { transform: skewY(0deg); } 50% { transform: skewY(5deg); } }
+        .hdd-tower { display: flex; flex-direction: column-reverse; align-items: center; transition: all 0.5s ease-out; width: 100px; }
+        .hdd-icon { font-size: 2rem; color: #555; margin-bottom: 2px; text-shadow: 0 0 5px #000; }
+        .hdd-cloned { position: absolute; bottom: 0; animation: stackUp 0.2s forwards; }
+        @keyframes stackUp { from { transform: translateY(100px) scale(0.5); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+
+        /* --- VIEWER MODE (MOBILE) --- */
+        #app-viewer { background: #000; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; align-items: center; }
+        .mobile-card { background: #111; border: 1px solid #333; border-left: 4px solid var(--primary-cyan); border-radius: 8px; padding: 20px; width: 100%; max-width: 500px; margin-bottom: 20px; box-shadow: 0 5px 20px rgba(0,0,0,0.5); animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .mobile-header { font-family: 'Orbitron'; color: var(--primary-cyan); font-size: 1.2rem; border-bottom: 1px solid #333; padding-bottom: 15px; margin-bottom: 20px; width: 100%; display: flex; justify-content: space-between; align-items: center; }
+        .fact-badge { background: var(--primary-purple); color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; margin-bottom: 10px; display: inline-block; }
+
+        /* VIEWER POLL BUTTONS */
+        .poll-options { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+        .poll-btn { background: #1a1a2e; border: 1px solid var(--primary-cyan); color: var(--primary-cyan); padding: 15px; border-radius: 8px; font-family: 'Rajdhani'; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .poll-btn:active { transform: scale(0.98); background: var(--primary-cyan); color: #000; }
+        .poll-btn.selected { background: var(--primary-cyan); color: #000; border-color: #fff; }
+        .poll-feedback { color: #0aff00; text-align: center; margin-top: 10px; font-weight: bold; display: none; }
+
+        /* --- UI CONTROLS --- */
+        .controls { position: fixed; bottom: 20px; right: 40px; display: flex; gap: 20px; z-index: 100; }
+        .btn { background: rgba(0, 243, 255, 0.1); border: 1px solid var(--primary-cyan); color: var(--primary-cyan); padding: 10px 25px; border-radius: 30px; cursor: pointer; font-family: 'Orbitron'; transition: 0.3s; text-transform: uppercase; font-size: 0.9rem; }
+        .btn:hover { background: var(--primary-cyan); color: #000; box-shadow: 0 0 20px rgba(0, 243, 255, 0.6); }
+        .slide-counter { position: fixed; bottom: 25px; left: 40px; color: rgba(255,255,255,0.5); font-family: 'Orbitron'; font-size: 1.2rem; z-index: 100; }
+        .speaker-tag { position: absolute; top: 20px; right: 30px; font-family: 'Orbitron'; font-size: 0.8rem; color: rgba(255,255,255,0.3); border: 1px solid rgba(255,255,255,0.1); padding: 5px 15px; border-radius: 15px; }
+        .connection-count { position: absolute; top: 20px; left: 20px; color: #666; font-family: 'Orbitron'; font-size: 0.8rem; display: flex; align-items: center;}
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; background: #333; transition: background 0.3s; }
+        .status-dot.connected { background: #0aff00; box-shadow: 0 0 10px #0aff00; }
+        .status-dot.disconnected { background: #ff0055; box-shadow: 0 0 10px #ff0055; }
+
+        /* QR Modal */
+        .qr-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .qr-box { background: #fff; padding: 20px; border-radius: 10px; }
+
+        /* QR Prompt on Slide */
+        .qr-prompt {
+            position: absolute; bottom: 30px; right: 30px;
+            display: flex; align-items: center; gap: 10px;
+            background: rgba(0,0,0,0.6); padding: 10px 20px;
+            border-radius: 30px; border: 1px solid var(--primary-cyan);
+            animation: pulseBorder 2s infinite;
+        }
+        @keyframes pulseBorder { 0% { box-shadow: 0 0 0 rgba(0,243,255,0); } 50% { box-shadow: 0 0 15px rgba(0,243,255,0.3); } 100% { box-shadow: 0 0 0 rgba(0,243,255,0); } }
+
+        /* Connection Warning */
+        #https-warning {
+            position: fixed; top: 0; left: 0; width: 100%; background: #ff0055; color: white;
+            padding: 10px; text-align: center; z-index: 1000; font-weight: bold; display: none;
+        }
+        /* --- NEW STYLES FOR FLORIAN'S SECTION --- */
+        .milestone-details ul li { margin-bottom: 10px; }
+
+        /* Phoenix Effect Colors */
+        .phoenix-glow {
+            animation: phoenixPulse 2s infinite alternate;
+        }
+        @keyframes phoenixPulse {
+            0% { box-shadow: 0 0 20px #ffd700, 0 0 40px #ff5500; }
+            100% { box-shadow: 0 0 50px #ffd700, 0 0 80px #ff5500; }
         }
 
-        /* --- LISTS --- */
-        ul.tech-list { text-align: left; list-style: none; margin-top: 20px; }
-        ul.tech-list li { margin-bottom: 15px; font-size: 1.4rem; display: flex; align-items: center; }
-        ul.tech-list li i { color: #00f3ff; margin-right: 15px; font-size: 1rem; }
+        /* Team Card Hover FX */
+        .card p { transition: color 0.3s; }
+        .card:hover p { color: #fff !important; }
 
+        /* Final Ask Styles */
+        .ask-box {
+            border: 1px solid var(--primary-cyan);
+            padding: 40px;
+            border-radius: 20px;
+            background: rgba(0, 243, 255, 0.05);
+            transition: 0.3s;
+        }
+        .ask-box:hover {
+            background: rgba(0, 243, 255, 0.1);
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.2);
+        }
+        /* --- SPACE ELEVATOR VIZ STYLES --- */
+        .viz-window {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            background: linear-gradient(to bottom, #020111 0%, #20202c 100%);
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: inset 0 0 50px #000;
+        }
+
+        .viz-sky {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, #000000 0%, #090a0f 30%, #1c3b70 60%, #68b2d6 100%);
+            opacity: 0; /* Startet dunkel/indoor */
+            transition: opacity 2s;
+        }
+
+        .viz-earth {
+            position: absolute;
+            bottom: -800px; /* Versteckt unter dem Rand */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 1500px;
+            height: 1500px;
+            background: radial-gradient(circle at 50% 0%, #4da6ff, #0066cc, #001a33);
+            border-radius: 50%;
+            box-shadow: 0 0 100px rgba(77, 166, 255, 0.4);
+            transition: bottom 4s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .hdd-monolith {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 0px; /* Wächst per JS */
+            background: repeating-linear-gradient(
+                    0deg,
+                    #333,
+                    #333 4px,
+                    #111 5px
+            );
+            border-left: 1px solid #555;
+            border-right: 1px solid #555;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+            transition: height 0.1s linear;
+            z-index: 10;
+        }
+
+        /* Markers für Höhe */
+        .altitude-marker {
+            position: absolute;
+            left: 55%;
+            color: #fff;
+            font-family: 'Orbitron';
+            font-size: 0.8rem;
+            border-bottom: 1px solid rgba(255,255,255,0.5);
+            opacity: 0;
+            white-space: nowrap;
+            transition: opacity 0.5s;
+        }
+
+        /* Wolken / Sterne */
+        .cloud-layer {
+            position: absolute;
+            width: 100%; height: 100%;
+            background-image: url('https://cdnjs.cloudflare.com/ajax/libs/simple-icons/3.0.1/soundcloud.svg'); /* Dummy Cloud Pattern could be used or CSS radial gradients */
+            opacity: 0;
+            transition: opacity 1s;
+        }
     </style>
 </head>
 <body>
 
+<div id="https-warning">⚠️ INSECURE CONNECTION. PLEASE USE HTTPS FOR QR CODES TO WORK.</div>
 <div class="background-mesh"></div>
 
-<div id="presentation-container">
+<!-- === PRESENTER MODE === -->
+<div id="app-presenter">
+    <div class="connection-count">
+        <span id="conn-status" class="status-dot"></span>
+        <span id="conn-text">Initializing...</span>
+    </div>
 
-    <!-- SLIDE 1: TITLE -->
-    <div class="slide active">
-        <div class="helix-container">
-            <div class="strand">
+    <div id="presentation-container">
+        <!-- SLIDE 1: TITLE -->
+        <div class="slide active">
+            <div class="helix-container">
                 <div class="pair" style="animation-delay: 0s"></div>
                 <div class="pair" style="animation-delay: 0.2s"></div>
                 <div class="pair" style="animation-delay: 0.4s"></div>
@@ -257,735 +362,1302 @@
                 <div class="pair" style="animation-delay: 0.8s"></div>
                 <div class="pair" style="animation-delay: 1.0s"></div>
             </div>
-        </div>
-        <h1 style="font-size: 5rem; margin-top: 20px;">GENOME VAULT</h1>
-        <h2 class="text-cyan">IMMUTABLE. INFINITE. ETERNAL.</h2>
-        <p>The Future of Data Preservation</p>
-        <div style="margin-top: 50px; opacity: 0.7; font-size: 1rem; letter-spacing: 1px;">
-            TOBIAS JÄCKLE • AUREL KÖPPEL • ALESSIO ONOFRIO • FLORIAN STARK
-        </div>
-    </div>
-
-    <!-- SLIDE 2: TOBIAS - HOOK -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: TOBIAS</div>
-        <h1>IMAGINE A SHOEBOX...</h1>
-        <div class="content-row" style="align-items: center;">
-            <div class="col">
-                <i class="fa-solid fa-box-open" style="font-size: 10rem; color: #334; text-shadow: 0 0 30px #00f3ff;"></i>
-            </div>
-            <div class="col" style="text-align: left;">
-                <p style="font-size: 2rem; text-align: left; line-height: 1.4;">
-                    What if you could store <span class="text-cyan bold">every movie ever made</span>,<br>
-                    <span class="text-purple bold">every song ever recorded</span>,<br>
-                    and <span class="text-green bold">every book ever written</span>...
-                </p>
-                <p style="font-size: 2rem; text-align: left; margin-top: 30px;">
-                    ...inside a single shoebox?
-                </p>
+            <h1 style="font-size: 5rem; margin-top: 20px;">GENOME VAULT</h1>
+            <h2 class="text-cyan">IMMUTABLE. INFINITE. ETERNAL.</h2>
+            <p>The Future of Data Preservation</p>
+            <div style="margin-top: 50px; opacity: 0.7; font-size: 1rem; letter-spacing: 1px;">
+                TOBIAS JÄCKLE • AUREL KÖPPEL • ALESSIO ONOFRIO • FLORIAN STARK
             </div>
         </div>
-    </div>
 
-    <!-- SLIDE 3: TOBIAS - DATA FLOOD -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: TOBIAS</div>
-        <h1 class="text-purple">THE DATA FLOOD</h1>
-        <p>Humanity creates more data in 48 hours than in 2,000 years of history.</p>
-
-        <div class="counter-container">
-            <div style="margin-bottom: 10px;">
-                <span class="live-indicator"></span>
-                <span style="text-transform: uppercase; letter-spacing: 2px; font-size: 0.9rem;">Real-Time Data Saved to the Internet (GB)</span>
-            </div>
-            <div id="data-counter">000,000,000</div>
-            <p style="font-size: 1rem; margin-top: 10px; color: #ff0055;">⚠ STORAGE CAPACITY CRITICAL</p>
-        </div>
-        <div style="margin-top: 30px;">
-            <h3 class="text-white">175 Zettabytes</h3>
-            <p style="font-size: 1rem;">Global Data Sphere by 2025</p>
-        </div>
-    </div>
-
-    <!-- SLIDE 4: TOBIAS - ENERGY CRISIS -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: TOBIAS</div>
-        <h1>THE SILENT COST: ENERGY</h1>
-        <p>Data Centers consume 3% of the world's electricity. That's more than the UK.</p>
-
-        <div class="bar-chart" style="height: 400px; align-items: flex-end;">
-            <div class="bar" style="height: 85%; background: #ff0055; width: 120px;">
-                <span class="bar-label-top">200 TWh</span>
-                <span>Data Centers (2020)</span>
-            </div>
-            <div class="bar" style="height: 95%; background: #bc13fe; width: 120px;">
-                <span class="bar-label-top">300 TWh</span>
-                <span>Estimated (2030)</span>
-            </div>
-            <div class="bar" style="height: 2%; background: #0aff00; width: 120px; box-shadow: 0 0 20px #0aff00;">
-                <span class="bar-label-top text-green">~0</span>
-                <span class="text-green bold">DNA Storage</span>
-            </div>
-        </div>
-        <p style="margin-top: 30px;">DNA storage requires <span class="text-green">ZERO ENERGY</span> once synthesized.</p>
-    </div>
-
-    <!-- SLIDE 5: TOBIAS - FRAGILITY / BIT ROT -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: TOBIAS</div>
-        <h1 class="text-amber">THE PROBLEM: BIT ROT</h1>
-        <p>Digital storage is surprisingly fragile. Magnetic polarity fades. SSD charges leak.</p>
-
-        <div class="grid-2x2">
-            <div class="card">
-                <i class="fa-solid fa-hard-drive" style="font-size: 3rem; color: #ff5555; margin-bottom: 15px;"></i>
-                <h3>Hard Drives</h3>
-                <p>Lifespan: 5-7 Years</p>
-                <p class="text-purple" style="font-size: 0.9rem;">Mechanical Failure</p>
-            </div>
-            <div class="card">
-                <i class="fa-solid fa-compact-disc" style="font-size: 3rem; color: #ffaa00; margin-bottom: 15px;"></i>
-                <h3>Optical Discs</h3>
-                <p>Lifespan: 10-15 Years</p>
-                <p class="text-purple" style="font-size: 0.9rem;">Organic Dye Decay</p>
-            </div>
-            <div class="card">
-                <i class="fa-solid fa-tape" style="font-size: 3rem; color: #00f3ff; margin-bottom: 15px;"></i>
-                <h3>LTO Tape</h3>
-                <p>Lifespan: 30 Years</p>
-                <p class="text-purple" style="font-size: 0.9rem;">Requires Migration</p>
-            </div>
-            <div class="card" style="border: 2px dashed #ff0055;">
-                <h3 style="color: #fff; font-size: 3rem;">?</h3>
-                <h3>We need Eternity</h3>
-                <p>We are losing our history.</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- SLIDE 6: AUREL - SOLUTION INTRO -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: AUREL</div>
-        <h1>NATURE'S HARD DRIVE</h1>
-        <p class="text-cyan" style="font-size: 1.5rem;">Evolution has optimized storage for 4 billion years.</p>
-        <div class="content-row" style="margin-top: 50px;">
-            <div class="col">
-                <div style="font-size: 5rem; margin-bottom: 20px;">🧊</div>
-                <h3 class="text-cyan">DENSITY</h3>
-                <p>215 Petabytes<br>per gram.</p>
-            </div>
-            <div class="col">
-                <div style="font-size: 5rem; margin-bottom: 20px;">⏳</div>
-                <h3 class="text-cyan">DURABILITY</h3>
-                <p>Preserved for<br>1,000+ Years.</p>
-            </div>
-            <div class="col">
-                <div style="font-size: 5rem; margin-bottom: 20px;">🌱</div>
-                <h3 class="text-cyan">SUSTAINABILITY</h3>
-                <p>Zero electricity<br>at rest.</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- SLIDE 7: AUREL - THE PROCESS -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: AUREL</div>
-        <h1>THE WORKFLOW</h1>
-        <p>How do we turn files into molecules?</p>
-
-        <div style="display: flex; align-items: center; width: 100%; margin-top: 50px;">
-            <!-- Step 1 -->
-            <div class="card" style="width: 250px; height: 300px;">
-                <h3 class="text-white">01. ENCODING</h3>
-                <i class="fa-solid fa-file-binary" style="font-size: 3rem; color: #888; margin: 20px 0;"></i>
-                <p>Binary (01) to Quaternary (ACGT)</p>
-                <p style="font-size: 0.8rem; color: #00f3ff;">00=A, 01=C, 10=G, 11=T</p>
-            </div>
-
-            <i class="fa-solid fa-arrow-right" style="font-size: 2rem; margin: 0 20px; color: #333;"></i>
-
-            <!-- Step 2 -->
-            <div class="card" style="width: 250px; height: 300px; border-color: #bc13fe;">
-                <h3 class="text-purple">02. SYNTHESIS</h3>
-                <i class="fa-solid fa-vial" style="font-size: 3rem; color: #bc13fe; margin: 20px 0;"></i>
-                <p>Chemical writing of DNA strands.</p>
-                <p style="font-size: 0.8rem; color: #bc13fe;">Enzymatic Synthesis</p>
-            </div>
-
-            <i class="fa-solid fa-arrow-right" style="font-size: 2rem; margin: 0 20px; color: #333;"></i>
-
-            <!-- Step 3 -->
-            <div class="card" style="width: 250px; height: 300px;">
-                <h3 class="text-white">03. STORAGE</h3>
-                <i class="fa-solid fa-snowflake" style="font-size: 3rem; color: #00f3ff; margin: 20px 0;"></i>
-                <p>Encapsulation in Silica.</p>
-                <p style="font-size: 0.8rem; color: #fff;">Offline & Cold</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- SLIDE 8: AUREL - ENCODER DEMO -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: AUREL</div>
-        <h1>INTERACTIVE ENCODER</h1>
-        <p style="margin-bottom: 30px;">Experience the translation layer.</p>
-
-        <div class="encoder-box">
-            <div class="input-group">
-                <label class="text-cyan orbitron">INPUT DATA (TEXT)</label>
-                <input type="text" id="dataInput" placeholder="Type your secret message here..." oninput="encodeData()">
-            </div>
-            <div class="input-group">
-                <label class="text-purple orbitron">BINARY (DIGITAL)</label>
-                <div class="output-display" id="binaryOutput" style="color: #bd93f9; border-color: #bd93f9;">00000000</div>
-            </div>
-            <div class="input-group">
-                <label class="text-green orbitron">DNA SEQUENCE (BIOLOGICAL)</label>
-                <div class="output-display" id="dnaOutput" style="font-size: 1.5rem; letter-spacing: 3px; font-weight: bold; border-color: #0aff00; color: #0aff00;">----</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- SLIDE 9: AUREL - PRODUCT (AMBER DRIVE) -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: AUREL</div>
-        <h1>THE PRODUCT: AMBER DRIVE</h1>
-        <div class="content-row" style="align-items: center;">
-            <div class="col">
-                <div style="width: 300px; height: 300px; border-radius: 50%; border: 6px solid #ffaa00; background: radial-gradient(circle at 30% 30%, rgba(255, 170, 0, 0.2), #000); box-shadow: 0 0 80px rgba(255, 170, 0, 0.4); display: flex; align-items: center; justify-content: center; animation: pulseAmber 3s infinite; position: relative;">
-                    <i class="fa-solid fa-dna" style="font-size: 8rem; color: rgba(255, 170, 0, 0.8);"></i>
-                    <div style="position: absolute; bottom: -60px; font-family: 'Orbitron'; color: #ffaa00;">GENOME VAULT</div>
+        <!-- SLIDE 2: TOBIAS - HOOK -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: TOBIAS</div>
+            <h1>IMAGINE A SHOEBOX...</h1>
+            <div class="content-row" style="align-items: center;">
+                <div class="col">
+                    <i class="fa-solid fa-box-open" style="font-size: 10rem; color: #334; text-shadow: 0 0 30px #00f3ff;"></i>
                 </div>
-            </div>
-            <div class="col" style="align-items: flex-start;">
-                <h3 class="text-amber" style="font-size: 2.5rem;">SPECS</h3>
-                <ul class="tech-list">
-                    <li><i class="fa-solid fa-check"></i> Capacity: 1 Petabyte</li>
-                    <li><i class="fa-solid fa-check"></i> Size: 2cm x 5cm (Vial)</li>
-                    <li><i class="fa-solid fa-check"></i> Durability: EMP Proof</li>
-                    <li><i class="fa-solid fa-check"></i> Cost: One-time fee</li>
-                    <li><i class="fa-solid fa-check"></i> Reading: Standard Sequencing</li>
-                </ul>
-            </div>
-        </div>
-    </div>
-
-    <!-- SLIDE 10: AUREL - DECAY SIMULATOR -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: AUREL</div>
-        <h1 class="text-purple">THE TIMELINE OF DECAY</h1>
-        <p>Drag the slider to time travel.</p>
-
-        <div class="decay-container">
-            <h2 id="year-display" class="orbitron" style="font-size: 3rem; color: #fff;">YEAR: 0</h2>
-
-            <div class="media-icons">
-                <div class="media-item" id="hdd-item">
-                    <div class="media-icon">💾</div>
-                    <div class="label">HDD/SSD</div>
-                    <div class="status" style="font-size: 0.8rem; color: #0aff00;">HEALTHY</div>
-                </div>
-                <div class="media-item" id="tape-item">
-                    <div class="media-icon">📼</div>
-                    <div class="label">Magnetic Tape</div>
-                    <div class="status" style="font-size: 0.8rem; color: #0aff00;">HEALTHY</div>
-                </div>
-                <div class="media-item" id="dna-item">
-                    <div class="media-icon" style="color:#00f3ff;">🧬</div>
-                    <div class="label">GENOME VAULT</div>
-                    <div class="status" style="font-size: 0.8rem; color: #0aff00;">PERFECT</div>
-                </div>
-            </div>
-
-            <input type="range" id="time-slider" min="0" max="1000" value="0" oninput="updateDecay()">
-            <div style="display: flex; justify-content: space-between; margin-top: 10px; color: #8892b0;">
-                <span>Today</span>
-                <span>500 Years</span>
-                <span>1000 Years</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- SLIDE 11: AUREL - TECH & IP -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: AUREL</div>
-        <h1>OUR SECRET SAUCE</h1>
-        <p>Why we are faster and cheaper than the competition.</p>
-        <div class="grid-2x2">
-            <div class="card" style="border-color: #0aff00;">
-                <i class="fa-solid fa-microchip" style="font-size: 3rem; color: #0aff00; margin-bottom: 15px;"></i>
-                <h3 class="text-green">ENZYMATIC SYNTHESIS</h3>
-                <p>We don't use toxic chemicals. We use enzymes (TdT) to grow DNA like nature does.</p>
-                <p class="bold">10x Faster, 100x Cheaper</p>
-            </div>
-            <div class="card" style="border-color: #00f3ff;">
-                <i class="fa-solid fa-layer-group" style="font-size: 3rem; color: #00f3ff; margin-bottom: 15px;"></i>
-                <h3 class="text-cyan">ERROR CORRECTION</h3>
-                <p>Our proprietary 'Fountain Code' algorithm ensures 100% data recovery even if 10% of strands are lost.</p>
-            </div>
-            <div class="card" style="border-color: #bc13fe;">
-                <i class="fa-solid fa-shield-halved" style="font-size: 3rem; color: #bc13fe; margin-bottom: 15px;"></i>
-                <h3 class="text-purple">3 PENDING PATENTS</h3>
-                <p>1. Silica encapsulation process<br>2. High-speed Enzymatic Writer<br>3. Random Access Indexing</p>
-            </div>
-            <div class="card">
-                <i class="fa-solid fa-flask" style="font-size: 3rem; color: #fff; margin-bottom: 15px;"></i>
-                <h3>PARTNERS</h3>
-                <p>Validated by ETH Zürich Bio-Engineering Lab.</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- SLIDE 12: ALESSIO - MARKET OPPORTUNITY -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: ALESSIO</div>
-        <h1>MARKET OPPORTUNITY</h1>
-        <p>The Cold Storage market is exploding.</p>
-
-        <div style="position: relative; width: 500px; height: 500px; display: flex; align-items: center; justify-content: center;">
-            <!-- SOM -->
-            <div style="position: absolute; width: 200px; height: 200px; background: #00f3ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 3; box-shadow: 0 0 20px #00f3ff;">
-                <div style="text-align: center; color: #000;">
-                    <div class="bold" style="font-size: 2rem;">$2B</div>
-                    <div>SOM<br>(Archival)</div>
-                </div>
-            </div>
-            <!-- SAM -->
-            <div style="position: absolute; width: 350px; height: 350px; background: rgba(188, 19, 254, 0.3); border: 2px solid #bc13fe; border-radius: 50%; display: flex; align-items: flex-start; justify-content: center; z-index: 2; padding-top: 20px;">
-                <div style="text-align: center; color: #fff;">
-                    <div class="bold" style="font-size: 2rem;">$18B</div>
-                    <div>SAM (Cold Storage)</div>
-                </div>
-            </div>
-            <!-- TAM -->
-            <div style="position: absolute; width: 500px; height: 500px; background: rgba(255, 255, 255, 0.05); border: 2px dashed #fff; border-radius: 50%; display: flex; align-items: flex-start; justify-content: center; z-index: 1; padding-top: 20px;">
-                <div style="text-align: center; color: #8892b0;">
-                    <div class="bold" style="font-size: 2rem;">$120B</div>
-                    <div>TAM (Global Storage)</div>
+                <div class="col" style="text-align: left;">
+                    <p style="font-size: 2rem; text-align: left; line-height: 1.4;">
+                        What if you could store <span class="text-cyan bold">every movie ever made</span>,<br>
+                        <span class="text-purple bold">every song ever recorded</span>,<br>
+                        and <span class="text-green bold">every book ever written</span>...
+                    </p>
+                    <p style="font-size: 2rem; text-align: left; margin-top: 30px;">
+                        ...inside a single shoebox?
+                    </p>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- SLIDE 13: ALESSIO - COMPETITION -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: ALESSIO</div>
-        <h1>COMPETITIVE LANDSCAPE</h1>
-        <p>Where we sit: Highest Density, Highest Longevity.</p>
-
-        <div class="matrix-container">
-            <!-- Axis Labels -->
-            <div class="axis-label" style="bottom: -30px; right: 0;">LONGEVITY (YEARS) -></div>
-            <div class="axis-label" style="top: 0; left: -40px; transform: rotate(-90deg); transform-origin: top right;">DENSITY (TB/g) -></div>
-
-            <!-- Competitors -->
-            <div class="matrix-dot" style="bottom: 10%; left: 10%; background: #555;">
-                💾
-                <div class="tooltip">Hard Drives (Low Density, Low Life)</div>
+        <!-- NEW SLIDE 3: INTERACTIVE POLL 1 -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: AUDIENCE</div>
+            <h1 class="text-amber">LIVE POLL</h1>
+            <p>Have you ever lost important digital data?</p>
+            <div class="poll-container" id="poll-3-container">
+                <!-- Bars injected via JS -->
             </div>
-            <div class="matrix-dot" style="bottom: 30%; left: 20%; background: #777;">
-                📼
-                <div class="tooltip">Tape (Med Density, Med Life)</div>
-            </div>
-            <div class="matrix-dot" style="top: 40%; right: 20%; background: #bc13fe; opacity: 0.5;">
-                🧬
-                <div class="tooltip">Twist Bioscience (High Cost)</div>
-            </div>
-            <div class="matrix-dot" style="top: 10%; right: 10%; background: #00f3ff; border: 2px solid #fff; box-shadow: 0 0 20px #00f3ff;">
-                🚀
-                <div class="tooltip">GENOME VAULT (Best in Class)</div>
+            <div class="qr-prompt">
+                <i class="fa-solid fa-mobile-screen"></i> <span>SCAN TO VOTE</span>
             </div>
         </div>
-    </div>
 
-    <!-- SLIDE 14: ALESSIO - BUSINESS MODEL -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: ALESSIO</div>
-        <h1>BUSINESS MODEL</h1>
-        <div class="content-row" style="align-items: stretch; margin-top: 30px;">
-            <div class="col" style="background: rgba(255,255,255,0.05); padding: 30px; border-radius: 10px;">
-                <h3 class="text-white">CLOUD STORAGE</h3>
-                <h2 style="color: #ff5555;">RENTING</h2>
-                <ul style="text-align: left; margin-top: 20px; list-style: none; line-height: 2;">
-                    <li>❌ Monthly Fees Forever</li>
-                    <li>❌ Data Migration every 5 years</li>
-                    <li>❌ Energy Intensive ($$)</li>
-                    <li>❌ Not truly yours</li>
-                </ul>
+        <!-- SLIDE 4: TOBIAS - DATA FLOOD -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: TOBIAS</div>
+            <h1 class="text-purple">THE DATA FLOOD</h1>
+            <p>Humanity creates more data in 48 hours than in 2,000 years of history.</p>
+            <div class="counter-container">
+                <div style="margin-bottom: 10px;">
+                    <span style="display:inline-block; width:12px; height:12px; background:#ff0055; border-radius:50%; animation:blink 1s infinite;"></span>
+                    <span style="text-transform: uppercase; letter-spacing: 2px; font-size: 0.9rem;">Real-Time Data (GB)</span>
+                </div>
+                <div id="data-counter">000,000,000</div>
+                <p style="font-size: 1rem; margin-top: 10px; color: #ff0055;">⚠ STORAGE CAPACITY CRITICAL</p>
             </div>
-
-            <div class="col" style="background: rgba(0, 243, 255, 0.1); padding: 30px; border-radius: 10px; border: 1px solid #00f3ff;">
-                <h3 class="text-cyan">GENOME VAULT</h3>
-                <h2 class="text-cyan">OWNERSHIP</h2>
-                <ul style="text-align: left; margin-top: 20px; list-style: none; line-height: 2;">
-                    <li>✅ One-time Synthesis Fee</li>
-                    <li>✅ Physical Ownership</li>
-                    <li>✅ Zero Maintenance Cost</li>
-                    <li>✅ Offline Security (Air-gapped)</li>
-                </ul>
+            <div style="margin-top: 30px;">
+                <h3 class="text-white">175 Zettabytes</h3>
+                <p style="font-size: 1rem;">Global Data Sphere by 2025</p>
             </div>
         </div>
-    </div>
 
-    <!-- SLIDE 15: ALESSIO - ROI CALCULATOR -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: ALESSIO</div>
-        <h1 class="text-green">DATA ROI CALCULATOR</h1>
-        <p>See the savings for 1 Petabyte over 50 years.</p>
+        <!-- SLIDE 5: TOBIAS - THE ARCHIVE GAP -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: TOBIAS</div>
+            <h1>THE ARCHIVE GAP</h1>
+            <p>We are producing data exponentially, but storage capacity is linear.</p>
+            <div style="width: 800px; height: 400px;">
+                <svg viewBox="0 0 800 400" style="width:100%; height:100%; overflow:visible;">
+                    <line x1="50" y1="350" x2="750" y2="350" stroke="#fff" stroke-width="2" />
+                    <line x1="50" y1="350" x2="50" y2="50" stroke="#fff" stroke-width="2" />
+                    <path d="M 50 300 L 750 200" fill="none" stroke="#888" stroke-width="3" stroke-dasharray="10,5"/>
+                    <text x="760" y="200" fill="#888" font-family="Orbitron" font-size="14">Capacity</text>
+                    <path d="M 50 300 Q 400 280 750 50" fill="none" stroke="#ff0055" stroke-width="4" />
+                    <text x="760" y="50" fill="#ff0055" font-family="Orbitron" font-size="14">Data</text>
+                    <polygon points="400,250 750,50 750,200" fill="rgba(255,0,85,0.2)" />
+                    <text x="600" y="150" fill="#ff0055" font-size="20" font-family="Rajdhani" font-weight="bold">THE GAP</text>
+                </svg>
+            </div>
+            <p style="margin-top: 20px;">By 2030, 60% of valuable data will be <span class="text-red">deleted by necessity</span>.</p>
+        </div>
 
-        <div class="roi-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; width: 100%; margin-top: 30px;">
-            <div style="display: flex; flex-direction: column; justify-content: center;">
-                <label class="orbitron text-cyan" style="margin-bottom: 10px;">DATA VOLUME (PETABYTES)</label>
-                <input type="number" id="pb-input" value="1" min="1" max="1000" oninput="calculateROI()" style="font-size: 2rem; text-align: center; border: 1px solid #00f3ff; border-radius: 10px; background: #000;">
-
-                <div style="margin-top: 30px; background: rgba(10, 255, 0, 0.1); padding: 20px; border-radius: 10px; border: 1px solid #0aff00;">
-                    <h3 class="text-green">TOTAL SAVINGS</h3>
-                    <div id="savings-display" style="font-size: 2.5rem; font-weight: bold; color: #fff;">$45,000,000</div>
+        <!-- SLIDE 6: TOBIAS - ENERGY CRISIS -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: TOBIAS</div>
+            <h1>THE SILENT COST: ENERGY</h1>
+            <p>Data Centers consume 3% of the world's electricity. That's more than the UK.</p>
+            <div class="bar-chart" style="height: 400px; align-items: flex-end;">
+                <div class="bar" style="height: 85%; background: #ff0055; width: 120px;">
+                    <span class="bar-label-top">200 TWh</span>
+                    <span>Data Centers (2020)</span>
+                </div>
+                <div class="bar" style="height: 95%; background: #bc13fe; width: 120px;">
+                    <span class="bar-label-top">300 TWh</span>
+                    <span>Estimated (2030)</span>
+                </div>
+                <div class="bar" style="height: 2%; background: #0aff00; width: 120px; box-shadow: 0 0 20px #0aff00;">
+                    <span class="bar-label-top text-green">~0</span>
+                    <span class="text-green bold">DNA Storage</span>
                 </div>
             </div>
+            <p style="margin-top: 30px;">DNA storage requires <span class="text-green">ZERO ENERGY</span> once synthesized.</p>
+        </div>
 
-            <div class="cost-card">
-                <h3>50-Year Total Cost of Ownership</h3>
-                <div style="display: flex; justify-content: space-around; align-items: flex-end; height: 250px; padding-top: 20px;">
-                    <div style="display:flex; flex-direction:column; align-items:center; width: 40%;">
-                        <div id="cloud-bar" class="bar" style="background: #ff0055; height: 80%; width: 60px;"></div>
-                        <div style="margin-top: 10px; font-size: 0.9rem;">CLOUD</div>
-                        <div id="cloud-cost" style="color: #ff0055; font-weight: bold;">$50M</div>
+        <!-- SLIDE 7: TOBIAS - FRAGILITY -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: TOBIAS</div>
+            <h1 class="text-amber">THE PROBLEM: BIT ROT</h1>
+            <p>Digital storage is surprisingly fragile. Magnetic polarity fades. SSD charges leak.</p>
+            <div class="grid-2x2">
+                <div class="card">
+                    <i class="fa-solid fa-hard-drive" style="font-size: 3rem; color: #ff5555; margin-bottom: 15px;"></i>
+                    <h3>Hard Drives</h3>
+                    <p>Lifespan: 5-7 Years</p>
+                    <p class="text-purple" style="font-size: 0.9rem;">Mechanical Failure</p>
+                </div>
+                <div class="card">
+                    <i class="fa-solid fa-compact-disc" style="font-size: 3rem; color: #ffaa00; margin-bottom: 15px;"></i>
+                    <h3>Optical Discs</h3>
+                    <p>Lifespan: 10-15 Years</p>
+                    <p class="text-purple" style="font-size: 0.9rem;">Organic Dye Decay</p>
+                </div>
+                <div class="card">
+                    <i class="fa-solid fa-tape" style="font-size: 3rem; color: #00f3ff; margin-bottom: 15px;"></i>
+                    <h3>LTO Tape</h3>
+                    <p>Lifespan: 30 Years</p>
+                    <p class="text-purple" style="font-size: 0.9rem;">Requires Migration</p>
+                </div>
+                <div class="card" style="border: 2px dashed #ff0055;">
+                    <h3 style="color: #fff; font-size: 3rem;">?</h3>
+                    <h3>We need Eternity</h3>
+                    <p>We are losing our history.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- NEW SLIDE 8: INTERACTIVE POLL 2 -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: AUDIENCE</div>
+            <h1 class="text-amber">LIVE POLL</h1>
+            <p>What is your biggest concern with current storage?</p>
+            <div class="poll-container" id="poll-8-container">
+                <!-- Bars injected via JS -->
+            </div>
+            <div class="qr-prompt">
+                <i class="fa-solid fa-mobile-screen"></i> <span>SCAN TO VOTE</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 9: TOBIAS - DIGITAL DARK AGE -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: TOBIAS</div>
+            <h1>A DIGITAL DARK AGE</h1>
+            <p>We can read 5,000 year old stone tablets. We can't read 30 year old floppy disks.</p>
+            <div class="content-row" style="align-items: center; gap: 50px;">
+                <div style="text-align: center;">
+                    <div style="font-size: 8rem;">🗿</div>
+                    <p>Stone Tablet<br><span class="text-green">READABLE</span></p>
+                </div>
+                <div style="font-size: 3rem; color: #888;">VS</div>
+                <div style="text-align: center;">
+                    <i class="fa-solid fa-floppy-disk" style="font-size: 8rem; color: #ff5555;"></i>
+                    <p>Floppy Disk<br><span class="text-red">UNREADABLE</span></p>
+                </div>
+            </div>
+            <p style="margin-top: 40px; font-size: 1.5rem;">We are building on quicksand.</p>
+        </div>
+
+        <!-- SLIDE 10: AUREL - SOLUTION INTRO -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: AUREL</div>
+            <h1>NATURE'S HARD DRIVE</h1>
+            <p>The ultimate storage solution, perfected by evolution.</p>
+            <div class="content-row" style="margin-top: 50px;">
+                <div class="col">
+                    <div style="font-size: 5rem; margin-bottom: 20px;">🧊</div>
+                    <h3 class="text-cyan">DENSITY</h3>
+                    <p>215 Petabytes<br>per gram.</p>
+                </div>
+                <div class="col">
+                    <div style="font-size: 5rem; margin-bottom: 20px;">⏳</div>
+                    <h3 class="text-cyan">DURABILITY</h3>
+                    <p>Preserved for<br>1,000+ Years.</p>
+                </div>
+                <div class="col">
+                    <div style="font-size: 5rem; margin-bottom: 20px;">🌱</div>
+                    <h3 class="text-cyan">SUSTAINABILITY</h3>
+                    <p>Zero electricity<br>at rest.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 11: AUREL - NATURE VS SILICON -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: AUREL</div>
+            <h1>NATURE VS SILICON</h1>
+            <p>A direct comparison of physics limits.</p>
+            <table class="table-custom">
+                <tr><th>Metric</th><th>Silicon (Flash/HDD)</th><th>DNA (Genome Vault)</th></tr>
+                <tr><td>Density</td><td>10 TB / kg</td><td class="text-cyan bold">215,000 TB / kg</td></tr>
+                <tr><td>Lifespan</td><td>5 - 10 Years</td><td class="text-cyan bold">1,000+ Years</td></tr>
+                <tr><td>Energy</td><td>Active Cooling</td><td class="text-cyan bold">Zero (Passive)</td></tr>
+                <tr><td>Form</td><td>Server Racks</td><td class="text-cyan bold">Molecular</td></tr>
+            </table>
+        </div>
+
+        <!-- SLIDE 12: AUREL - NEW DENSITY VISUALIZER -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: AUREL</div>
+            <h1>THE POWER OF 1 GRAM</h1>
+
+            <div class="content-row" style="height: 100%; align-items: center; gap: 40px;">
+
+                <div style="width: 25%; text-align: center;">
+                    <div class="test-tube" style="margin: 0 auto; height: 200px;">
+                        <div class="liquid" style="height: 15%; box-shadow: 0 0 30px #bc13fe;"></div>
                     </div>
-                    <div style="display:flex; flex-direction:column; align-items:center; width: 40%;">
-                        <div id="dna-bar" class="bar" style="background: #0aff00; height: 10%; width: 60px;"></div>
-                        <div style="margin-top: 10px; font-size: 0.9rem;">DNA</div>
-                        <div id="dna-cost" style="color: #0aff00; font-weight: bold;">$5M</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- SLIDE 16: ALESSIO - GO TO MARKET -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: ALESSIO</div>
-        <h1>GO-TO-MARKET STRATEGY</h1>
-        <div class="content-row" style="gap: 20px;">
-            <div class="card" style="height: 400px; justify-content: flex-start; padding-top: 40px;">
-                <h3 class="text-white">PHASE 1</h3>
-                <p class="text-cyan">High Value / Low Access</p>
-                <hr style="width: 50%; border-color: #333; margin: 15px 0;">
-                <p class="bold">Target: Governments & Heritage</p>
-                <p style="font-size: 0.9rem;">Archives, Museums, Nuclear Waste Warnings.</p>
-            </div>
-            <div class="card" style="height: 400px; justify-content: flex-start; padding-top: 40px; border-color: #bc13fe;">
-                <h3 class="text-white">PHASE 2</h3>
-                <p class="text-purple">Enterprise Cold Storage</p>
-                <hr style="width: 50%; border-color: #333; margin: 15px 0;">
-                <p class="bold">Target: Banks & Pharma</p>
-                <p style="font-size: 0.9rem;">Legal retention, clinical trial data (10+ years).</p>
-            </div>
-            <div class="card" style="height: 400px; justify-content: flex-start; padding-top: 40px;">
-                <h3 class="text-white">PHASE 3</h3>
-                <p class="text-green">Consumer "Time Capsules"</p>
-                <hr style="width: 50%; border-color: #333; margin: 15px 0;">
-                <p class="bold">Target: Individuals</p>
-                <p style="font-size: 0.9rem;">"Store your life in a drop of amber."</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- SLIDE 17: FLORIAN - FINANCIALS -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: FLORIAN</div>
-        <h1>FINANCIAL PROJECTIONS</h1>
-        <p>Exponential growth based on Phase 2 adoption.</p>
-        <div class="bar-chart" style="height: 400px; margin-top: 40px;">
-            <div class="bar" style="height: 10%; background: #555; width: 100px;">
-                <span class="bar-label-top">$0.5M</span>
-                <span>Year 1</span>
-            </div>
-            <div class="bar" style="height: 25%; background: #777; width: 100px;">
-                <span class="bar-label-top">$2.5M</span>
-                <span>Year 2</span>
-            </div>
-            <div class="bar" style="height: 50%; background: #bc13fe; width: 100px;">
-                <span class="bar-label-top">$8M</span>
-                <span>Year 3</span>
-            </div>
-            <div class="bar" style="height: 90%; background: #00f3ff; width: 100px; box-shadow: 0 0 20px #00f3ff;">
-                <span class="bar-label-top text-cyan">$25M</span>
-                <span class="text-cyan bold">Year 4</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- SLIDE 18: FLORIAN - ROADMAP -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: FLORIAN</div>
-        <h1>ROAD TO ETERNITY</h1>
-        <p>Click the milestones to see our vision.</p>
-
-        <div class="roadmap-container">
-            <div class="roadmap-line"></div>
-
-            <div class="roadmap-point active" onclick="showMilestone(0)">
-                <span class="point-label">PHASE 1<br>2025</span>
-                1
-            </div>
-            <div class="roadmap-point" onclick="showMilestone(1)">
-                <span class="point-label">PHASE 2<br>2027</span>
-                2
-            </div>
-            <div class="roadmap-point" onclick="showMilestone(2)">
-                <span class="point-label">PHASE 3<br>2030</span>
-                3
-            </div>
-        </div>
-
-        <div class="milestone-details" id="milestone-text" style="margin-top: 50px; padding: 20px; background: rgba(0, 243, 255, 0.1); border: 1px solid #00f3ff; border-radius: 10px; min-height: 120px; width: 80%; text-align: center;">
-            <h2 class="text-cyan">PROOF OF CONCEPT</h2>
-            <p>Laboratory scale synthesis. "Amber Drive" prototype completed. Successful storage and retrieval of 100MB of historic data (Magna Carta, Moon Landing Video).</p>
-        </div>
-    </div>
-
-    <!-- SLIDE 19: FLORIAN - TEAM -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: FLORIAN</div>
-        <h1>THE DREAM TEAM</h1>
-        <div class="grid-2x2">
-            <div class="card" style="flex-direction: row; text-align: left; gap: 20px;">
-                <div style="width: 80px; height: 80px; background: #334; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem;">T</div>
-                <div>
-                    <h3 style="margin: 0; font-size: 1.2rem; color: #fff;">Tobias Jäckle</h3>
-                    <p style="margin: 0; font-size: 0.9rem; color: #00f3ff;">CEO & Opener</p>
-                    <p style="margin: 5px 0 0 0; font-size: 0.8rem;">Visionary. Pitching expert.</p>
-                </div>
-            </div>
-            <div class="card" style="flex-direction: row; text-align: left; gap: 20px;">
-                <div style="width: 80px; height: 80px; background: #334; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem;">A</div>
-                <div>
-                    <h3 style="margin: 0; font-size: 1.2rem; color: #fff;">Aurel Köppel</h3>
-                    <p style="margin: 0; font-size: 0.9rem; color: #bc13fe;">CTO & Tech</p>
-                    <p style="margin: 5px 0 0 0; font-size: 0.8rem;">Bio-Engineering wizard.</p>
-                </div>
-            </div>
-            <div class="card" style="flex-direction: row; text-align: left; gap: 20px;">
-                <div style="width: 80px; height: 80px; background: #334; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem;">A</div>
-                <div>
-                    <h3 style="margin: 0; font-size: 1.2rem; color: #fff;">Alessio Onofrio</h3>
-                    <p style="margin: 0; font-size: 0.9rem; color: #0aff00;">CFO & Strategy</p>
-                    <p style="margin: 5px 0 0 0; font-size: 0.8rem;">Business Model Architect.</p>
-                </div>
-            </div>
-            <div class="card" style="flex-direction: row; text-align: left; gap: 20px;">
-                <div style="width: 80px; height: 80px; background: #334; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem;">F</div>
-                <div>
-                    <h3 style="margin: 0; font-size: 1.2rem; color: #fff;">Florian Stark</h3>
-                    <p style="margin: 0; font-size: 0.9rem; color: #ffaa00;">CSO & Vision</p>
-                    <p style="margin: 5px 0 0 0; font-size: 0.8rem;">Closer. Investor Relations.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- SLIDE 20: FLORIAN - ASK & CLOSE -->
-    <div class="slide">
-        <div class="speaker-tag">SPEAKER: FLORIAN</div>
-        <h1>SEED ROUND: $5M</h1>
-        <p>Join us in democratizing eternity.</p>
-
-        <div class="content-row" style="align-items: center;">
-            <div class="col">
-                <div style="width: 100%; height: 60px; background: #223; border-radius: 30px; overflow: hidden; display: flex; margin-bottom: 30px;">
-                    <div style="width: 60%; background: #00f3ff; display: flex; align-items: center; justify-content: center; color: #000; font-weight: bold;">60% TECH</div>
-                    <div style="width: 30%; background: #bc13fe; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold;">30% SALES</div>
-                    <div style="width: 10%; background: #555; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold;">10%</div>
+                    <h3 class="text-purple" style="margin-top: 20px; font-size: 1.8rem;">1 GRAM DNA</h3>
+                    <p class="text-white">215 Petabytes</p>
                 </div>
 
-                <div class="helix-container" style="transform: rotate(90deg); height: 200px; margin-top: -50px;">
-                     <div class="strand">
-                        <div class="pair"></div><div class="pair"></div><div class="pair"></div>
+                <div style="font-size: 3rem; color: #fff; opacity: 0.5;">=</div>
+
+                <div class="viz-window" id="space-elevator">
+                    <div class="viz-sky" id="viz-sky"></div>
+
+                    <div id="viz-stars" style="position:absolute; top:0; left:0; width:100%; height:50%; opacity:0; background-image: radial-gradient(white 1px, transparent 1px); background-size: 20px 20px;"></div>
+
+                    <div class="viz-earth" id="viz-earth"></div>
+
+                    <div class="hdd-monolith" id="hdd-tower"></div>
+
+                    <div class="altitude-marker" id="mark-burj" style="bottom: 10%;">☁️ Burj Khalifa (828m)</div>
+                    <div class="altitude-marker" id="mark-everest" style="bottom: 40%;">🏔️ Mt. Everest (8.8km)</div>
+                    <div class="altitude-marker" id="mark-space" style="bottom: 80%;">🚀 Stratosphere (50km)</div>
+
+                    <div id="viz-overlay" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; opacity: 0; transition: opacity 1s; z-index: 20;">
+                        <h1 class="text-green" style="font-size: 4rem; text-shadow: 0 0 20px #000;">215,000 DRIVES</h1>
+                        <p style="font-size: 1.5rem; background: rgba(0,0,0,0.7); padding: 10px; border-radius: 10px;">A stack 5 kilometers high.</p>
                     </div>
                 </div>
 
-                <h2 class="text-cyan" style="margin-top: 20px; cursor: pointer; border-bottom: 2px solid #00f3ff; display: inline-block;">Q&A SESSION</h2>
-                <p>Thank you for your attention.</p>
             </div>
+
+            <button class="btn" onclick="animateSpaceElevator()" style="margin-top: 20px; border-color: #bc13fe; color: #bc13fe;">LAUNCH VISUALIZATION</button>
+        </div>
+
+        <!-- SLIDE 13: AUREL - WORKFLOW -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: AUREL</div>
+            <h1>THE WORKFLOW</h1>
+            <div style="display: flex; align-items: center; width: 100%; margin-top: 50px;">
+                <div class="card" style="width: 250px; height: 300px;">
+                    <h3 class="text-white">01. ENCODING</h3>
+                    <i class="fa-solid fa-file-binary" style="font-size: 3rem; color: #888; margin: 20px 0;"></i>
+                    <p>Binary (01) to Quaternary (ACGT)</p>
+                    <p style="font-size: 0.8rem; color: #00f3ff;">00=A, 01=C, 10=G, 11=T</p>
+                </div>
+                <i class="fa-solid fa-arrow-right" style="font-size: 2rem; margin: 0 20px; color: #333;"></i>
+                <div class="card" style="width: 250px; height: 300px; border-color: #bc13fe;">
+                    <h3 class="text-purple">02. SYNTHESIS</h3>
+                    <i class="fa-solid fa-vial" style="font-size: 3rem; color: #bc13fe; margin: 20px 0;"></i>
+                    <p>Chemical writing of DNA strands.</p>
+                    <p style="font-size: 0.8rem; color: #bc13fe;">Enzymatic Synthesis</p>
+                </div>
+                <i class="fa-solid fa-arrow-right" style="font-size: 2rem; margin: 0 20px; color: #333;"></i>
+                <div class="card" style="width: 250px; height: 300px;">
+                    <h3 class="text-white">03. STORAGE</h3>
+                    <i class="fa-solid fa-snowflake" style="font-size: 3rem; color: #00f3ff; margin: 20px 0;"></i>
+                    <p>Encapsulation in Silica.</p>
+                    <p style="font-size: 0.8rem; color: #fff;">Offline & Cold</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 14: AUREL - ENCODER DEMO -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: AUREL</div>
+            <h1>INTERACTIVE ENCODER</h1>
+            <p>Experience the translation layer.</p>
+            <div class="encoder-box">
+                <div class="input-group">
+                    <label class="text-cyan orbitron">INPUT DATA (TEXT)</label>
+                    <input type="text" id="dataInput" placeholder="Type message here..." oninput="encodeData()">
+                </div>
+                <div class="input-group">
+                    <label class="text-purple orbitron">BINARY</label>
+                    <div class="output-display" id="binaryOutput" style="color: #bd93f9; border-color: #bd93f9;">00000000</div>
+                </div>
+                <div class="input-group">
+                    <label class="text-green orbitron">DNA SEQUENCE</label>
+                    <div class="output-display" id="dnaOutput" style="font-size: 1.5rem; letter-spacing: 3px; font-weight: bold; border-color: #0aff00; color: #0aff00;">----</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 15: AUREL - PRODUCT -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: AUREL</div>
+            <h1>THE PRODUCT: AMBER DRIVE</h1>
+            <div class="content-row" style="align-items: center;">
+                <div class="col">
+                    <div style="width: 300px; height: 300px; border-radius: 50%; border: 6px solid #ffaa00; background: radial-gradient(circle at 30% 30%, rgba(255, 170, 0, 0.2), #000); display: flex; align-items: center; justify-content: center; animation: pulseOrb 3s infinite;">
+                        <i class="fa-solid fa-dna" style="font-size: 8rem; color: rgba(255, 170, 0, 0.8);"></i>
+                    </div>
+                </div>
+                <div class="col" style="align-items: flex-start;">
+                    <h3 class="text-amber" style="font-size: 2.5rem;">SPECS</h3>
+                    <ul style="list-style:none; text-align:left; font-size:1.5rem; line-height:2;">
+                        <li><i class="fa-solid fa-check text-cyan"></i> Capacity: 1 Petabyte</li>
+                        <li><i class="fa-solid fa-check text-cyan"></i> Size: 2cm x 5cm (Vial)</li>
+                        <li><i class="fa-solid fa-check text-cyan"></i> Durability: EMP Proof</li>
+                        <li><i class="fa-solid fa-check text-cyan"></i> Cost: One-time fee</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 16: AUREL - RETRIEVAL -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: AUREL</div>
+            <h1>RETRIEVAL: READING THE CODE</h1>
+            <p>We use standard high-throughput sequencers.</p>
+            <div class="content-row">
+                <div class="card" style="width: 300px; height: 300px;">
+                    <i class="fa-solid fa-barcode" style="font-size: 5rem; color: #fff; margin-bottom: 20px;"></i>
+                    <h3>1. REHYDRATION</h3>
+                    <p>Dissolve silica shell.</p>
+                </div>
+                <div class="card" style="width: 300px; height: 300px; border-color: #00f3ff;">
+                    <i class="fa-solid fa-magnifying-glass-chart" style="font-size: 5rem; color: #00f3ff; margin-bottom: 20px;"></i>
+                    <h3>2. PCR AMPLIFICATION</h3>
+                    <p>Select specific files via primers.</p>
+                </div>
+                <div class="card" style="width: 300px; height: 300px; border-color: #bc13fe;">
+                    <i class="fa-solid fa-server" style="font-size: 5rem; color: #bc13fe; margin-bottom: 20px;"></i>
+                    <h3>3. SEQUENCING</h3>
+                    <p>Nanopore reading back to digital.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 17: AUREL - DECAY SIMULATOR -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: AUREL</div>
+            <h1 class="text-purple">THE TIMELINE OF DECAY</h1>
+            <p>Drag the slider to time travel.</p>
+            <div class="decay-container">
+                <h2 id="year-display" class="orbitron" style="font-size: 3rem; color: #fff;">YEAR: 0</h2>
+                <div style="display: flex; justify-content: space-around; font-size: 1.5rem; margin: 20px 0;">
+                    <div id="hdd-item">💾 HDD <span style="color:#0aff00; font-size:0.8rem;">HEALTHY</span></div>
+                    <div id="tape-item">📼 TAPE <span style="color:#0aff00; font-size:0.8rem;">HEALTHY</span></div>
+                    <div id="dna-item" style="color:#00f3ff;">🧬 DNA <span style="color:#0aff00; font-size:0.8rem;">PERFECT</span></div>
+                </div>
+                <input type="range" id="time-slider" min="0" max="1000" value="0" oninput="updateDecay()">
+                <div style="display: flex; justify-content: space-between; margin-top: 10px; color: #8892b0;">
+                    <span>Today</span><span>500 Years</span><span>1000 Years</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 18: AUREL - TECH & IP -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: AUREL</div>
+            <h1>OUR SECRET SAUCE</h1>
+            <div class="grid-2x2">
+                <div class="card" style="border-color: #0aff00;">
+                    <i class="fa-solid fa-microchip" style="font-size: 3rem; color: #0aff00; margin-bottom: 15px;"></i>
+                    <h3 class="text-green">ENZYMATIC SYNTHESIS</h3>
+                    <p>We use enzymes (TdT), not toxic chemicals.</p>
+                </div>
+                <div class="card" style="border-color: #00f3ff;">
+                    <i class="fa-solid fa-layer-group" style="font-size: 3rem; color: #00f3ff; margin-bottom: 15px;"></i>
+                    <h3 class="text-cyan">ERROR CORRECTION</h3>
+                    <p>Fountain Code ensures 100% recovery.</p>
+                </div>
+                <div class="card" style="border-color: #bc13fe;">
+                    <i class="fa-solid fa-shield-halved" style="font-size: 3rem; color: #bc13fe; margin-bottom: 15px;"></i>
+                    <h3 class="text-purple">3 PENDING PATENTS</h3>
+                    <p>Silica encapsulation, Enzymatic Writer, Indexing.</p>
+                </div>
+                <div class="card">
+                    <i class="fa-solid fa-flask" style="font-size: 3rem; color: #fff; margin-bottom: 15px;"></i>
+                    <h3>PARTNERS</h3>
+                    <p>Validated by ETH Zürich Bio-Engineering Lab.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 19: AUREL - SECURITY -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: AUREL</div>
+            <h1>THE ULTIMATE AIR-GAP</h1>
+            <p>DNA Storage is offline by default.</p>
+            <div class="content-row" style="align-items: center;">
+                <i class="fa-solid fa-user-secret" style="font-size: 8rem; color: #ff5555;"></i>
+                <div style="width: 200px; height: 5px; background: #333; position: relative;">
+                    <i class="fa-solid fa-ban" style="color: #ff5555; font-size: 3rem; position: absolute; top: -20px; left: 80px;"></i>
+                </div>
+                <div class="card" style="border-color: #0aff00;">
+                    <i class="fa-solid fa-vault" style="font-size: 5rem; color: #0aff00;"></i>
+                    <h3>GENOME VAULT</h3>
+                    <p>No IP Address. No Wi-Fi.</p>
+                </div>
+            </div>
+            <p style="margin-top: 30px;">"Ransomware cannot encrypt a molecule."</p>
+        </div>
+
+        <!-- NEW SLIDE 20: INTERACTIVE POLL 3 -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: AUDIENCE</div>
+            <h1 class="text-amber">LIVE POLL</h1>
+            <p>When do you think you'll first use DNA storage?</p>
+            <div class="poll-container" id="poll-20-container">
+                <!-- Bars injected via JS -->
+            </div>
+            <div class="qr-prompt">
+                <i class="fa-solid fa-mobile-screen"></i> <span>SCAN TO VOTE</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 21: ALESSIO - MARKET OPP -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: ALESSIO</div>
+            <h1>MARKET OPPORTUNITY</h1>
+            <div style="position: relative; width: 500px; height: 500px; display: flex; align-items: center; justify-content: center;">
+                <div style="position: absolute; width: 200px; height: 200px; background: #00f3ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 3; box-shadow: 0 0 20px #00f3ff; font-weight: bold; color:#000;">
+                    <div style="text-align: center;">$2B<br>SOM</div>
+                </div>
+                <div style="position: absolute; width: 350px; height: 350px; background: rgba(188, 19, 254, 0.3); border: 2px solid #bc13fe; border-radius: 50%; display: flex; align-items: flex-start; justify-content: center; z-index: 2; padding-top: 20px;">
+                    <div style="text-align: center;">$18B<br>SAM</div>
+                </div>
+                <div style="position: absolute; width: 500px; height: 500px; background: rgba(255, 255, 255, 0.05); border: 2px dashed #fff; border-radius: 50%; display: flex; align-items: flex-start; justify-content: center; z-index: 1; padding-top: 20px;">
+                    <div style="text-align: center;">$120B<br>TAM</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 22: ALESSIO - CUSTOMERS -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: ALESSIO</div>
+            <h1>CUSTOMER SEGMENTS</h1>
+            <div class="grid-2x2">
+                <div class="card"><i class="fa-solid fa-film text-amber" style="font-size:3rem;"></i><h3>HOLLYWOOD</h3><p>8K Masters</p></div>
+                <div class="card"><i class="fa-solid fa-building-columns text-white" style="font-size:3rem;"></i><h3>GOVERNMENT</h3><p>National Archives</p></div>
+                <div class="card"><i class="fa-solid fa-dna text-purple" style="font-size:3rem;"></i><h3>SCIENCE</h3><p>Genomic Data</p></div>
+                <div class="card"><i class="fa-solid fa-bitcoin-sign text-green" style="font-size:3rem;"></i><h3>CRYPTO</h3><p>Cold Storage Keys</p></div>
+            </div>
+        </div>
+
+        <!-- SLIDE 23: ALESSIO - COMPETITION -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: ALESSIO</div>
+            <h1>COMPETITIVE LANDSCAPE</h1>
+            <div class="matrix-container">
+                <div class="axis-label" style="bottom: -30px; right: 0;">LONGEVITY (YEARS) -></div>
+                <div class="axis-label" style="top: 0; left: -40px; transform: rotate(-90deg); transform-origin: top right;">DENSITY -></div>
+                <div class="matrix-dot" style="bottom: 10%; left: 10%; background:#555;">💾<div class="tooltip">Hard Drives</div></div>
+                <div class="matrix-dot" style="bottom: 30%; left: 20%; background:#777;">📼<div class="tooltip">Tape</div></div>
+                <div class="matrix-dot" style="top: 40%; right: 20%; background:#bc13fe; opacity:0.5;">🧬<div class="tooltip">Other DNA</div></div>
+                <div class="matrix-dot" style="top: 10%; right: 10%; background: #00f3ff; border: 2px solid #fff; box-shadow: 0 0 20px #00f3ff;">🚀<div class="tooltip">GENOME VAULT</div></div>
+            </div>
+        </div>
+
+        <!-- SLIDE 24: ALESSIO - BUSINESS MODEL -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: ALESSIO</div>
+            <h1>BUSINESS MODEL</h1>
+            <div class="content-row" style="align-items: stretch;">
+                <div class="col" style="background: rgba(255,255,255,0.05); padding: 30px; border-radius: 10px;">
+                    <h3 class="text-white">CLOUD (RENTING)</h3>
+                    <h2 style="color: #ff5555;">OpEx</h2>
+                    <ul style="text-align: left; list-style: none; line-height: 2;"><li>❌ Monthly Fees</li><li>❌ Migration Costs</li><li>❌ Not truly yours</li></ul>
+                </div>
+                <div class="col" style="background: rgba(0, 243, 255, 0.1); padding: 30px; border-radius: 10px; border: 1px solid #00f3ff;">
+                    <h3 class="text-cyan">GENOME VAULT (OWNERSHIP)</h3>
+                    <h2 class="text-cyan">CapEx</h2>
+                    <ul style="text-align: left; list-style: none; line-height: 2;"><li>✅ One-time Fee</li><li>✅ Physical Ownership</li><li>✅ Zero Maintenance</li></ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 25: ALESSIO - UNIT ECONOMICS -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: ALESSIO</div>
+            <h1>UNIT ECONOMICS</h1>
+            <p>Cost per Terabyte is dropping faster than Moore's Law.</p>
+            <div style="width:800px; height:400px;">
+                <svg viewBox="0 0 800 400" style="width:100%; height:100%; overflow:visible;">
+                    <line x1="50" y1="350" x2="750" y2="350" stroke="#fff" stroke-width="2" />
+                    <line x1="50" y1="350" x2="50" y2="50" stroke="#fff" stroke-width="2" />
+                    <path d="M 50 50 Q 200 300 750 330" fill="none" stroke="#0aff00" stroke-width="4" />
+                    <text x="60" y="50" fill="#0aff00" font-family="Orbitron">$10k/TB (2015)</text>
+                    <text x="700" y="330" fill="#0aff00" font-family="Orbitron">$100/TB (2030)</text>
+                </svg>
+            </div>
+        </div>
+
+        <!-- SLIDE 26: ALESSIO - ROI -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: ALESSIO</div>
+            <h1 class="text-green">ROI CALCULATOR</h1>
+            <div class="grid-2x2">
+                <div style="display: flex; flex-direction: column; justify-content: center;">
+                    <label class="orbitron text-cyan">DATA (PB)</label>
+                    <input type="number" id="pb-input" value="1" min="1" max="1000" oninput="calculateROI()" style="font-size: 2rem; text-align: center; border: 1px solid #00f3ff; background: #000; color: #fff; border-radius:10px; margin-bottom:20px;">
+                    <div style="background: rgba(10, 255, 0, 0.1); padding: 20px; border-radius: 10px; border: 1px solid #0aff00;">
+                        <h3 class="text-green">SAVINGS</h3>
+                        <div id="savings-display" style="font-size: 2.5rem; font-weight: bold; color: #fff;">$45.0 MILLION</div>
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: space-around; align-items: flex-end; height: 100%;">
+                    <div style="text-align:center; width:40%; height:100%; display:flex; flex-direction:column; justify-content:flex-end;">
+                        <div id="cloud-bar" class="bar" style="background: #ff0055; height: 80%; width: 100%;"></div>
+                        <div style="margin-top:10px;">CLOUD</div>
+                        <div id="cloud-cost" style="color:#ff0055; font-weight:bold;">$50M</div>
+                    </div>
+                    <div style="text-align:center; width:40%; height:100%; display:flex; flex-direction:column; justify-content:flex-end;">
+                        <div id="dna-bar" class="bar" style="background: #0aff00; height: 10%; width: 100%;"></div>
+                        <div style="margin-top:10px;">DNA</div>
+                        <div id="dna-cost" style="color:#0aff00; font-weight:bold;">$5M</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 27: ALESSIO - PARTNERSHIPS -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: ALESSIO</div>
+            <h1>STRATEGIC ALLIANCES</h1>
+            <div class="content-row" style="gap: 50px;">
+                <div class="card" style="width:250px; height:250px;">
+                    <h3 class="text-cyan">MICROSOFT</h3>
+                    <i class="fa-brands fa-microsoft" style="font-size: 4rem; margin: 20px 0;"></i>
+                    <p>Azure DNA Pilot</p>
+                </div>
+                <div class="card" style="width:250px; height:250px; border-color: #bc13fe;">
+                    <h3 class="text-purple">TWIST BIOSCIENCE</h3>
+                    <i class="fa-solid fa-flask" style="font-size: 4rem; margin: 20px 0; color: #bc13fe;"></i>
+                    <p>Supply Chain</p>
+                </div>
+                <div class="card" style="width:250px; height:250px; border-color: #ffaa00;">
+                    <h3 class="text-amber">UNESCO</h3>
+                    <i class="fa-solid fa-landmark" style="font-size: 4rem; margin: 20px 0; color: #ffaa00;"></i>
+                    <p>Memory of the World</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 28: ALESSIO - GTM -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: ALESSIO</div>
+            <h1>GO-TO-MARKET</h1>
+            <div class="content-row" style="gap: 20px;">
+                <div class="card" style="height: 400px; justify-content: flex-start; padding-top: 40px;">
+                    <h3 class="text-white">PHASE 1</h3>
+                    <p class="text-cyan">Gov & Heritage</p>
+                    <hr style="width: 50%; border-color: #333; margin: 15px 0;">
+                    <p>Target: Museums</p>
+                </div>
+                <div class="card" style="height: 400px; justify-content: flex-start; padding-top: 40px; border-color: #bc13fe;">
+                    <h3 class="text-white">PHASE 2</h3>
+                    <p class="text-purple">Enterprise</p>
+                    <hr style="width: 50%; border-color: #333; margin: 15px 0;">
+                    <p>Target: Banks & Pharma</p>
+                </div>
+                <div class="card" style="height: 400px; justify-content: flex-start; padding-top: 40px;">
+                    <h3 class="text-white">PHASE 3</h3>
+                    <p class="text-green">Consumer</p>
+                    <hr style="width: 50%; border-color: #333; margin: 15px 0;">
+                    <p>Target: "Time Capsules"</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 29: FLORIAN - FINANCIALS -->
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: FLORIAN</div>
+            <h1>THE BRIDGE TO REALITY</h1>
+            <p>Connecting the dots: Problem, Solution, and Opportunity.</p>
+
+            <div class="content-row" style="margin-top: 40px; align-items: stretch; height: 50%;">
+                <div class="card" style="border-color: #ff5555; background: linear-gradient(180deg, rgba(255,85,85,0.1), transparent);">
+                    <i class="fa-solid fa-triangle-exclamation text-red" style="font-size: 4rem; margin-bottom: 20px;"></i>
+                    <h2 class="text-red" style="font-size: 1.8rem;">1. THE PROBLEM</h2>
+                    <p style="font-size: 1rem;">Tobias showed us the Global Data Crisis.</p>
+                </div>
+
+                <i class="fa-solid fa-chevron-right" style="align-self: center; font-size: 2rem; color: #555;"></i>
+
+                <div class="card" style="border-color: #00f3ff; background: linear-gradient(180deg, rgba(0, 243, 255, 0.1), transparent);">
+                    <i class="fa-solid fa-dna text-cyan" style="font-size: 4rem; margin-bottom: 20px;"></i>
+                    <h2 class="text-cyan" style="font-size: 1.8rem;">2. THE SOLUTION</h2>
+                    <p style="font-size: 1rem;">Aurel presented the DNA Vault technology.</p>
+                </div>
+
+                <i class="fa-solid fa-chevron-right" style="align-self: center; font-size: 2rem; color: #555;"></i>
+
+                <div class="card" style="border-color: #bc13fe; background: linear-gradient(180deg, rgba(188, 19, 254, 0.1), transparent);">
+                    <i class="fa-solid fa-chart-line text-purple" style="font-size: 4rem; margin-bottom: 20px;"></i>
+                    <h2 class="text-purple" style="font-size: 1.8rem;">3. OPPORTUNITY</h2>
+                    <p style="font-size: 1rem;">Alessio proved the Multi-Billion Dollar Market.</p>
+                </div>
+            </div>
+            <h3 style="margin-top: 40px; color: #fff;">How do we make this a reality?</h3>
+        </div>
+
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: FLORIAN</div>
+            <h1>THE 3-PHASE PLAN</h1>
+            <p>A strategic path to de-risk technology and conquer the market.</p>
+
+            <div class="roadmap-container" style="margin-bottom: 30px; margin-top: 50px;">
+                <div class="roadmap-line"></div>
+                <div class="roadmap-point active" onclick="showMilestone(0)"><span class="point-label">PHASE 1</span>1</div>
+                <div class="roadmap-point" onclick="showMilestone(1)"><span class="point-label">PHASE 2</span>2</div>
+                <div class="roadmap-point" onclick="showMilestone(2)"><span class="point-label">PHASE 3</span>3</div>
+            </div>
+
+            <div class="milestone-details" id="milestone-text" style="padding: 40px; background: rgba(0, 243, 255, 0.05); border: 1px solid #00f3ff; border-radius: 10px; min-height: 200px; width: 80%; text-align: center; box-shadow: 0 0 30px rgba(0, 243, 255, 0.1);">
+                <h2 class="text-cyan">PHASE 1: R&D & PROTOTYPE</h2>
+                <p>Loading data...</p>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: FLORIAN</div>
+            <h1>THE TEAM</h1>
+            <p>"You are betting on the people. This is the team you can bet on."</p>
+            <div class="grid-2x2" style="gap: 20px; height: 60%;">
+                <div class="card" style="flex-direction: row; text-align: left; gap: 15px; padding: 15px;">
+                    <div style="min-width: 80px; height: 80px; background: #222; border: 2px solid #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #fff;">TJ</div>
+                    <div>
+                        <h3 style="margin:0; font-size: 1.2rem; color: #fff;">Tobias Jäckle</h3>
+                        <p style="margin:0; color:#aaa; font-size: 0.9rem; font-weight: bold;">THE STRATEGIST</p>
+                        <p style="margin:5px 0 0 0; font-size: 0.8rem; color: #8892b0;">Track record of scaling data-startups. Focus on Product-Market Fit.</p>
+                    </div>
+                </div>
+                <div class="card" style="flex-direction: row; text-align: left; gap: 15px; padding: 15px; border-color: #00f3ff;">
+                    <div style="min-width: 80px; height: 80px; background: #222; border: 2px solid #00f3ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #fff;">AK</div>
+                    <div>
+                        <h3 style="margin:0; font-size: 1.2rem; color: #00f3ff;">Aurel Köppel</h3>
+                        <p style="margin:0; color:#aaa; font-size: 0.9rem; font-weight: bold;">THE SCIENTIST</p>
+                        <p style="margin:5px 0 0 0; font-size: 0.8rem; color: #8892b0;">Holds core patents (ETH). Expert in enzymatic synthesis.</p>
+                    </div>
+                </div>
+                <div class="card" style="flex-direction: row; text-align: left; gap: 15px; padding: 15px; border-color: #bc13fe;">
+                    <div style="min-width: 80px; height: 80px; background: #222; border: 2px solid #bc13fe; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #fff;">AO</div>
+                    <div>
+                        <h3 style="margin:0; font-size: 1.2rem; color: #bc13fe;">Alessio Onofrio</h3>
+                        <p style="margin:0; color:#aaa; font-size: 0.9rem; font-weight: bold;">THE OPERATOR</p>
+                        <p style="margin:5px 0 0 0; font-size: 0.8rem; color: #8892b0;">Knows the market. Master of Unit Economics & Scaling.</p>
+                    </div>
+                </div>
+                <div class="card" style="flex-direction: row; text-align: left; gap: 15px; padding: 15px; border-color: #ffaa00;">
+                    <div style="min-width: 80px; height: 80px; background: #222; border: 2px solid #ffaa00; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #fff;">FS</div>
+                    <div>
+                        <h3 style="margin:0; font-size: 1.2rem; color: #ffaa00;">Florian Stark</h3>
+                        <p style="margin:0; color:#aaa; font-size: 0.9rem; font-weight: bold;">THE EXECUTOR</p>
+                        <p style="margin:5px 0 0 0; font-size: 0.8rem; color: #8892b0;">Structuring complex projects. Ensuring we deliver the vision.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: AUDIENCE</div>
+            <h1 class="text-amber">LIVE POLL</h1>
+            <p>Which application of DNA Storage do you find most vital?</p>
+            <div class="poll-container" id="poll-32-container">
+            </div>
+            <div class="qr-prompt">
+                <i class="fa-solid fa-mobile-screen"></i> <span>SCAN TO VOTE</span>
+            </div>
+        </div>
+
+        <div class="slide" id="vision-slide">
+            <div class="speaker-tag">SPEAKER: FLORIAN</div>
+            <h1>THE VISION</h1>
+            <p>"Genome Vault is not just a company. It is an immortality project."</p>
+
+            <div style="display: flex; justify-content: center; align-items: center; gap: 40px; margin-top: 30px; width: 100%;">
+
+                <div class="card" style="width: 300px; height: 350px; border-color: #ff5555;">
+                    <i class="fa-solid fa-hourglass-half text-red" style="font-size: 4rem; margin-bottom: 20px;"></i>
+                    <h3 class="text-white">OUR PAST</h3>
+                    <p style="font-size: 0.9rem;">Preserving culture, art, and history for 10,000 years.</p>
+                    <div style="margin-top: auto; font-size: 0.8rem; color: #ff5555;">"Safe for millennia."</div>
+                </div>
+
+                <div class="card" style="width: 300px; height: 350px; border-color: #0aff00;">
+                    <i class="fa-solid fa-user-doctor text-green" style="font-size: 4rem; margin-bottom: 20px;"></i>
+                    <h3 class="text-white">OUR FUTURE</h3>
+                    <p style="font-size: 0.9rem;">Personalized Medicine: A patient's entire genome in their pocket.</p>
+                    <div style="margin-top: auto; font-size: 0.8rem; color: #0aff00;">"Error-free access."</div>
+                </div>
+
+                <div class="card" style="width: 300px; height: 350px; border-color: #00f3ff;">
+                    <i class="fa-solid fa-cube text-cyan" style="font-size: 4rem; margin-bottom: 20px;"></i>
+                    <h3 class="text-white">DNA-OF-THINGS</h3>
+                    <p style="font-size: 0.9rem;">Objects that carry their own blueprints inside them.</p>
+                    <div style="margin-top: auto; font-size: 0.8rem; color: #00f3ff;">"A New Paradigm."</div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="speaker-tag">SPEAKER: FLORIAN</div>
+            <h1 style="font-size: 6rem; text-shadow: 0 0 30px rgba(255,255,255,0.3);">Q & A</h1>
+            <p>The solution is in this room.</p>
+
+            <div style="margin-top: 50px; border: 1px solid var(--primary-cyan); padding: 40px; border-radius: 20px; background: rgba(0, 243, 255, 0.05);">
+                <h3 class="text-cyan" style="letter-spacing: 3px;">CONTACT</h3>
+                <p style="margin: 10px 0; font-size: 1.5rem; color: #fff;">invest@genomevault.com</p>
+                <p style="font-size: 1rem; color: #8892b0;">www.genomevault.com</p>
+            </div>
+
+            <button class="btn" onclick="toggleQRModal()" style="margin-top: 40px; background: #fff; color: #000;">JOIN THE LEGACY</button>
         </div>
     </div>
 
+    <!-- CONTROLS -->
+    <div class="controls">
+        <button class="btn" onclick="prevSlide()"><i class="fas fa-chevron-left"></i></button>
+        <span class="btn" style="cursor: default;" id="slide-indicator">1 / 34</span>
+        <button class="btn" onclick="nextSlide()"><i class="fas fa-chevron-right"></i></button>
+        <button class="btn" onclick="toggleQRModal()"><i class="fas fa-mobile-alt"></i> Audience Sync</button>
+    </div>
+
+    <!-- QR MODAL -->
+    <div id="qr-modal" class="qr-modal hidden">
+        <h2 class="text-cyan orbitron" style="margin-bottom: 20px;">SCAN TO SYNC</h2>
+        <div class="qr-box">
+            <div id="qr-code"></div>
+        </div>
+        <p style="margin-top: 20px; max-width: 400px; text-align: center;">
+            Scan with your phone to see live fact-cards synced with the presentation slides.<br>
+            <small style="color:#666; display:block; margin-top:5px;">(Works on Mobile Data or Wi-Fi)</small>
+        </p>
+        <a href="#" onclick="openSimulator(); return false;" class="text-cyan" style="margin-top: 20px; font-size: 1.2rem; text-decoration: underline;">Open Simulator (New Tab)</a>
+        <button class="btn" onclick="toggleQRModal()" style="margin-top: 30px;">Close</button>
+    </div>
 </div>
 
-<!-- CONTROLS -->
-<div class="controls">
-    <button class="secondary" onclick="toggleFullScreen()">⛶</button>
-    <button onclick="prevSlide()">Prev</button>
-    <button onclick="nextSlide()">Next</button>
+<!-- === VIEWER MODE (PHONE) === -->
+<div id="app-viewer" class="hidden">
+    <div class="mobile-header">
+        <span>GENOME VAULT</span>
+        <span id="viewer-slide-num">1/34</span>
+    </div>
+    <div id="conn-status-viewer" class="status-dot" style="margin: 10px auto; display: block;"></div>
+    <div id="viewer-content"></div>
+    <div class="mobile-card" style="border-color: #333; margin-top: auto;">
+        <p style="font-size: 0.8rem; color: #666; text-align: center;">Synced with Presenter</p>
+        <button class="btn" style="width:100%; margin-top:10px;" onclick="window.close()">Close</button>
+    </div>
 </div>
-<div class="slide-counter" id="slide-counter">1 / 20</div>
 
 <script>
-    let currentSlide = 0;
-    const slides = document.querySelectorAll('.slide');
-    const counterEl = document.getElementById('slide-counter');
-    const totalSlides = slides.length;
+    /* --- 1. UPDATED SLIDE DATA WITH POLLS --- */
+    const slideData = [
+        { title: "GENOME VAULT", fact: "DNA is the densest storage medium.", detail: "Immutable. Infinite. Eternal.", tag: "Intro" },
+        { title: "The Shoebox", fact: "1 Shoebox = The entire Internet.", detail: "Imagine storing every movie ever made in a single shoebox.", tag: "Concept" },
+        {
+            title: "LIVE POLL: DATA LOSS",
+            fact: "Cast your vote now!",
+            detail: "Have you ever lost important digital data?",
+            tag: "Poll",
+            type: "poll",
+            pollId: 3,
+            options: ["Yes, HDD Failure", "Yes, Cloud Error", "Yes, Accidental", "No, Never"]
+        },
+        { title: "Data Flood", fact: "175 Zettabytes by 2025.", detail: "We generate more data in 48 hours than in 2000 years of history.", tag: "Crisis" },
+        { title: "Archive Gap", fact: "60% of data will be deleted.", detail: "Storage capacity is linear. Data growth is exponential.", tag: "Problem" },
+        { title: "Energy Crisis", fact: "Data Centers = 3% Global Electricity.", detail: "DNA storage requires ZERO energy once synthesized.", tag: "Sustainability" },
+        { title: "Bit Rot", fact: "HDDs fail in 5 years.", detail: "Magnetic polarity fades. We need eternity.", tag: "Durability" },
+        {
+            title: "LIVE POLL: CONCERNS",
+            fact: "Cast your vote now!",
+            detail: "What is your biggest concern with current storage?",
+            tag: "Poll",
+            type: "poll",
+            pollId: 8,
+            options: ["Longevity (Years)", "Security (Hacks)", "Cost ($)", "Capacity (Size)"]
+        },
+        { title: "Digital Dark Age", fact: "Stone tablets outlast floppy disks.", detail: "We are building our history on quicksand.", tag: "History" },
+        { title: "Nature's Drive", fact: "215 Petabytes per Gram.", detail: "The ultimate storage solution, perfected by evolution.", tag: "Solution" },
+        { title: "Nature vs Silicon", fact: "1000x Density Advantage.", detail: "DNA: 215,000 TB/kg vs Silicon: 10 TB/kg.", tag: "Comparison" },
+        { title: "The Power of 1 Gram", fact: "1 Gram = 215,000 HDDs.", detail: "Storing 100 Million HD Movies in a drop of liquid.", tag: "Scale" },
+        { title: "The Workflow", fact: "Encode -> Synthesize -> Store.", detail: "Binary to Quaternary (ACGT) conversion.", tag: "Process" },
+        { title: "Encoder Demo", fact: "Live Translation Layer.", detail: "Watch binary turn into biological code.", tag: "Demo" },
+        { title: "Amber Drive", fact: "Preserved in Silica.", detail: "1 Petabyte capacity. EMP Proof. One-time fee.", tag: "Product" },
+        { title: "Retrieval", fact: "Standard Sequencing.", detail: "PCR Amplification allows random access to files.", tag: "Tech" },
+        { title: "Decay Simulator", fact: "1000+ Years Stability.", detail: "HDD dies in 10 years. Tape in 30. DNA lasts forever.", tag: "Simulation" },
+        { title: "Secret Sauce", fact: "Enzymatic Synthesis.", detail: "10x Faster, 100x Cheaper than chemical synthesis.", tag: "IP" },
+        { title: "Security", fact: "The Ultimate Air-Gap.", detail: "No IP address. No Wi-Fi. Ransomware cannot encrypt a molecule.", tag: "Security" },
+        {
+            title: "LIVE POLL: ADOPTION",
+            fact: "Cast your vote now!",
+            detail: "When would you trust DNA storage?",
+            tag: "Poll",
+            type: "poll",
+            pollId: 20,
+            options: ["Immediately", "Wait 5 Years", "Only for Backups", "Never"]
+        },
+        { title: "Market Opp", fact: "$120 Billion TAM.", detail: "$18B Cold Storage Market.", tag: "Market" },
+        { title: "Customers", fact: "Hollywood & Gov.", detail: "Archiving 8K masters and National records.", tag: "Segments" },
+        { title: "Competition", fact: "Beating Tape & Disc.", detail: "Highest Density AND Highest Longevity.", tag: "Matrix" },
+        { title: "Business Model", fact: "Ownership (CapEx).", detail: "Stop renting cloud storage. Own your data forever.", tag: "Model" },
+        { title: "Unit Economics", fact: "$100/TB by 2030.", detail: "Cost dropping faster than Moore's Law.", tag: "Finance" },
+        { title: "ROI Calculator", fact: "Save $45M per Petabyte.", detail: "50-Year Total Cost of Ownership analysis.", tag: "Value" },
+        { title: "Partnerships", fact: "Microsoft & Twist.", detail: "Azure DNA Pilot & Supply Chain deals.", tag: "Strategy" },
+        { title: "Go-To-Market", fact: "Phase 1: Heritage.", detail: "High value, low access. Museums & Governments.", tag: "GTM" },
+        { title: "The Recap", fact: "3 Pillars.", detail: "Problem, Solution, Opportunity. The foundation is set.", tag: "Recap" },
+        { title: "The Roadmap", fact: "3-Phase Plan.", detail: "R&D -> Pilot -> Scale-Up. A clear path to market.", tag: "Roadmap" },
+        { title: "The Team", fact: "Expertise.", detail: "Tobias (Scale), Aurel (Tech), Alessio (Biz), Florian (Execution).", tag: "Team" },
+        {
+            title: "LIVE POLL: VITALITY",
+            fact: "Vote Now!",
+            detail: "Which application is most vital to you?",
+            tag: "Poll",
+            type: "poll",
+            pollId: 32,
+            options: ["Cultural Heritage", "Medical History", "DNA-of-Things", "Gov Archives"]
+        },
+        { title: "The Vision", fact: "Immortality Project.", detail: "Preserving the past. Securing the future. DNA-of-Things.", tag: "Vision" },
+        { title: "Q & A", fact: "Join Us.", detail: "Invest in the Ark of Knowledge.", tag: "Contact" }
+    ];
 
-    // --- SLIDE NAVIGATION ---
-    function updateSlides() {
-        slides.forEach((slide, index) => {
-            slide.classList.remove('active');
-            if (index === currentSlide) slide.classList.add('active');
+    /* --- 2. CORE VARIABLES --- */
+    let currentSlideIndex = 0;
+    const totalSlides = 34;
+    const params = new URLSearchParams(window.location.search);
+    const isViewer = params.has('mode') && params.get('mode') === 'viewer';
+    const hostId = params.get('host');
+    let peer, conn;
+    let peerConnections = [];
+    let myPeerId = null;
+    const voteChannel = new BroadcastChannel('gv_votes');
+    let heartbeatInterval;
+    let roadmapStep = 0;
+
+    // Poll State
+    const pollResults = {};
+    slideData.forEach(slide => {
+        if(slide.type === 'poll') {
+            pollResults[slide.pollId] = {};
+            slide.options.forEach((_, i) => pollResults[slide.pollId][i] = 0);
+        }
+    });
+
+    /* --- 3. INITIALIZATION --- */
+    window.addEventListener('DOMContentLoaded', () => {
+        checkHTTPS();
+        if (isViewer) {
+            initViewer();
+        } else {
+            initPresenter();
+        }
+    });
+
+    function checkHTTPS() {
+        if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+            document.getElementById('https-warning').style.display = 'block';
+        }
+    }
+
+    /* --- 4. PRESENTER LOGIC (HOST) --- */
+    function initPresenter() {
+        document.getElementById('app-presenter').classList.remove('hidden');
+        document.getElementById('app-viewer').classList.add('hidden');
+
+        renderPollCharts();
+
+        voteChannel.onmessage = (ev) => {
+            if(ev.data.type === 'VOTE') handleVote(ev.data.pollId, ev.data.optionIndex);
+        };
+
+        peer = new Peer();
+
+        peer.on('open', (id) => {
+            console.log('Host ID: ' + id);
+            myPeerId = id;
+            document.getElementById('conn-text').innerText = "ID: " + id;
+            generateQRCode(id);
         });
-        counterEl.textContent = `${currentSlide + 1} / ${totalSlides}`;
+
+        peer.on('connection', (c) => {
+            setupPresenterConnection(c);
+        });
+
+        peer.on('error', (err) => {
+            console.error("PeerJS Error:", err);
+            document.getElementById('conn-text').innerText = "Connection Error. Refresh.";
+        });
+
+        updateSlide();
+        startDataCounter();
+        syncToViewer();
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+        });
+    }
+
+    function setupPresenterConnection(c) {
+        document.getElementById('conn-status').classList.add('connected');
+        document.getElementById('conn-text').innerText = "Viewer Connected";
+        peerConnections.push(c);
+
+        c.on('data', (data) => {
+            if(data.type === 'VOTE') handleVote(data.pollId, data.optionIndex);
+            if(data.type === 'PONG') console.log('Heartbeat from viewer');
+        });
+
+        c.on('close', () => {
+        });
+
+        setTimeout(() => {
+            if(c.open) c.send({ type: 'SLIDE_UPDATE', index: currentSlideIndex });
+        }, 1000);
+    }
+
+    function generateQRCode(id) {
+        document.getElementById("qr-code").innerHTML = "";
+        const baseUrl = window.location.href.split('?')[0];
+        const viewerUrl = `${baseUrl}?mode=viewer&host=${id}`;
+        new QRCode(document.getElementById("qr-code"), {
+            text: viewerUrl, width: 180, height: 180,
+            colorDark : "#000000", colorLight : "#ffffff",
+            correctLevel : QRCode.CorrectLevel.L
+        });
+    }
+
+    function broadcastSlideUpdate() {
+        peerConnections.forEach(c => { if(c.open) c.send({ type: 'SLIDE_UPDATE', index: currentSlideIndex }); });
+        syncToViewer();
     }
 
     function nextSlide() {
-        if (currentSlide < totalSlides - 1) {
-            currentSlide++;
-            updateSlides();
+        const currentTag = slideData[currentSlideIndex].tag;
+
+        if (currentTag === 'Roadmap') {
+            if (roadmapStep < 2) {
+                roadmapStep++;
+                showMilestone(roadmapStep);
+                return;
+            }
+        }
+
+        if (currentSlideIndex < totalSlides - 1) {
+            currentSlideIndex++;
+            updateSlide();
+            broadcastSlideUpdate();
         }
     }
 
     function prevSlide() {
-        if (currentSlide > 0) {
-            currentSlide--;
-            updateSlides();
-        }
-    }
+        const currentTag = slideData[currentSlideIndex].tag;
 
-    function toggleFullScreen() {
-        if (!document.fullscreenElement) {
-            document.documentElement.requestFullscreen();
-        } else {
-            if (document.exitFullscreen) {
-                document.exitFullscreen();
+        if (currentTag === 'Roadmap') {
+            if (roadmapStep > 0) {
+                roadmapStep--;
+                showMilestone(roadmapStep);
+                return;
             }
         }
-    }
 
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
-        if (e.key === 'ArrowLeft') prevSlide();
-    });
-
-    // --- SLIDE 3: DATA COUNTER ---
-    let dataCount = 145829300000;
-    const counterDisplay = document.getElementById('data-counter');
-    if(counterDisplay) {
-        setInterval(() => {
-            dataCount += Math.floor(Math.random() * 500000);
-            counterDisplay.textContent = dataCount.toLocaleString();
-        }, 100);
-    }
-
-    // --- SLIDE 10: DECAY SIMULATOR ---
-    function updateDecay() {
-        const year = document.getElementById('time-slider').value;
-        document.getElementById('year-display').innerText = `YEAR: +${year}`;
-
-        const hddItem = document.getElementById('hdd-item');
-        const tapeItem = document.getElementById('tape-item');
-        const dnaItem = document.getElementById('dna-item');
-
-        // Logic for HDD (Dies at 5-10 years)
-        if (year > 10) {
-            hddItem.style.opacity = '0.3';
-            hddItem.querySelector('.media-icon').innerHTML = '💀';
-            hddItem.querySelector('.status').innerHTML = 'FAILED';
-            hddItem.querySelector('.status').style.color = '#ff0055';
-        } else {
-            hddItem.style.opacity = '1';
-            hddItem.querySelector('.media-icon').innerHTML = '💾';
-            hddItem.querySelector('.status').innerHTML = 'HEALTHY';
-            hddItem.querySelector('.status').style.color = '#0aff00';
-        }
-
-        // Logic for Tape (Dies at 30-50 years)
-        if (year > 40) {
-            tapeItem.style.opacity = '0.3';
-            tapeItem.querySelector('.media-icon').innerHTML = '🕸️';
-            tapeItem.querySelector('.status').innerHTML = 'CORRUPTED';
-            tapeItem.querySelector('.status').style.color = '#ff0055';
-        } else {
-            tapeItem.style.opacity = '1';
-            tapeItem.querySelector('.media-icon').innerHTML = '📼';
-            tapeItem.querySelector('.status').innerHTML = 'HEALTHY';
-            tapeItem.querySelector('.status').style.color = '#0aff00';
-        }
-
-        // Logic for DNA (Lasts 1000+)
-        if (year > 100) {
-            dnaItem.querySelector('.media-icon').style.textShadow = `0 0 ${year/10}px #00f3ff`;
-        } else {
-            dnaItem.querySelector('.media-icon').style.textShadow = 'none';
+        if (currentSlideIndex > 0) {
+            currentSlideIndex--;
+            updateSlide();
+            broadcastSlideUpdate();
         }
     }
+    function updateSlide() {
+        const slides = document.querySelectorAll('.slide');
+        slides.forEach((s, i) => {
+            s.classList.remove('active');
+            if (i === currentSlideIndex) {
+                s.classList.add('active');
 
-    // --- SLIDE 8: ENCODER ---
+                if (slideData[i].tag === 'Roadmap') {
+                    roadmapStep = 0;
+                    showMilestone(0);
+                }
+            }
+        });
+        document.getElementById('slide-indicator').innerText = `${currentSlideIndex + 1} / ${totalSlides}`;
+    }
+
+    function syncToViewer() {
+        localStorage.setItem('gv_slide_index', currentSlideIndex);
+    }
+
+    /* --- 5. POLL LOGIC --- */
+    function handleVote(pollId, optionIndex) {
+        if (!pollResults[pollId]) pollResults[pollId] = {};
+        if (!pollResults[pollId][optionIndex]) pollResults[pollId][optionIndex] = 0;
+        pollResults[pollId][optionIndex]++;
+        updatePollChart(pollId);
+    }
+
+    function renderPollCharts() {
+        slideData.forEach(slide => {
+            if (slide.type === 'poll') {
+                const container = document.getElementById(`poll-${slide.pollId}-container`);
+                if(container) {
+                    let html = '';
+                    slide.options.forEach((opt, idx) => {
+                        html += `
+                            <div class="poll-row">
+                                <div class="poll-label">${opt}</div>
+                                <div class="poll-bar-track">
+                                    <div class="poll-bar-fill" id="poll-${slide.pollId}-bar-${idx}"></div>
+                                    <span class="poll-count" id="poll-${slide.pollId}-count-${idx}">0</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    container.innerHTML = html;
+                    updatePollChart(slide.pollId);
+                }
+            }
+        });
+    }
+
+    function updatePollChart(pollId) {
+        const results = pollResults[pollId];
+        let total = 0;
+        Object.values(results).forEach(v => total += v);
+        if (total === 0) total = 1;
+
+        slideData.find(s => s.pollId === pollId).options.forEach((_, idx) => {
+            const count = results[idx] || 0;
+            const pct = (count / total) * 100;
+            document.getElementById(`poll-${pollId}-bar-${idx}`).style.width = `${pct}%`;
+            document.getElementById(`poll-${pollId}-count-${idx}`).innerText = count;
+        });
+    }
+
+    /* --- 6. VIEWER LOGIC (CLIENT) --- */
+    function initViewer() {
+        document.getElementById('app-presenter').classList.add('hidden');
+        document.getElementById('app-viewer').classList.remove('hidden');
+        requestWakeLock();
+        renderViewer();
+
+        if(hostId) {
+            setupViewerPeer();
+        } else {
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'gv_slide_index') {
+                    currentSlideIndex = parseInt(e.newValue);
+                    renderViewer();
+                }
+            });
+        }
+    }
+
+    async function requestWakeLock() {
+        try {
+            if ('wakeLock' in navigator) {
+                await navigator.wakeLock.request('screen');
+                console.log('Screen Wake Lock active');
+            }
+        } catch (err) {
+            console.log(`${err.name}, ${err.message}`);
+        }
+    }
+
+    function setupViewerPeer() {
+        peer = new Peer();
+        peer.on('open', () => {
+            connectToHost();
+        });
+
+        peer.on('disconnected', () => {
+            console.log("Disconnected from PeerJS server. Reconnecting...");
+            peer.reconnect();
+        });
+    }
+
+    function connectToHost() {
+        if(!hostId) return;
+        conn = peer.connect(hostId, { reliable: true });
+
+        conn.on('open', () => {
+            document.getElementById('conn-status-viewer').classList.remove('disconnected');
+            document.getElementById('conn-status-viewer').classList.add('connected');
+
+            if(heartbeatInterval) clearInterval(heartbeatInterval);
+            heartbeatInterval = setInterval(() => {
+                if(conn && conn.open) conn.send({ type: 'PING' });
+            }, 5000);
+        });
+
+        conn.on('data', (data) => {
+            if(data.type === 'SLIDE_UPDATE') {
+                currentSlideIndex = data.index;
+                renderViewer();
+            }
+        });
+
+        conn.on('close', () => {
+            document.getElementById('conn-status-viewer').classList.remove('connected');
+            document.getElementById('conn-status-viewer').classList.add('disconnected');
+            setTimeout(connectToHost, 2000);
+        });
+
+        conn.on('error', (err) => {
+            console.log("Conn error", err);
+        });
+    }
+
+    function renderViewer() {
+        const data = slideData[currentSlideIndex] || slideData[0];
+        document.getElementById('viewer-slide-num').innerText = `${currentSlideIndex + 1}/${totalSlides}`;
+
+        let customContent = '';
+
+        if (data.type === 'poll') {
+            let btns = '';
+            data.options.forEach((opt, idx) => {
+                btns += `<button class="poll-btn" onclick="sendVote(${data.pollId}, ${idx}, this)">${opt}</button>`;
+            });
+            customContent = `
+                <div class="poll-options">
+                    ${btns}
+                </div>
+                <div id="vote-msg-${data.pollId}" class="poll-feedback">VOTE SENT!</div>
+            `;
+        }
+
+        const content = `
+            <div class="mobile-card">
+                <div><span class="fact-badge">${data.type === 'poll' ? 'LIVE POLL' : 'SLIDE ' + (currentSlideIndex + 1)}</span></div>
+                <h2 class="text-cyan orbitron" style="margin:10px 0;">${data.title}</h2>
+                <p style="font-size:1.2rem; color:#fff; font-weight:bold;">${data.fact}</p>
+                ${customContent}
+            </div>
+            <div class="mobile-card" style="border-color:var(--primary-purple);">
+                <h3 class="text-purple orbitron" style="font-size:1rem;">INSIGHT</h3>
+                <p style="color:#ccc;">${data.detail}</p>
+            </div>
+        `;
+        document.getElementById('viewer-content').innerHTML = content;
+    }
+
+    function sendVote(pollId, optIndex, btnElem) {
+        const allBtns = btnElem.parentElement.querySelectorAll('.poll-btn');
+        allBtns.forEach(b => b.disabled = true);
+        btnElem.classList.add('selected');
+        document.getElementById(`vote-msg-${pollId}`).style.display = 'block';
+
+        if(conn && conn.open) {
+            conn.send({ type: 'VOTE', pollId: pollId, optionIndex: optIndex });
+        }
+
+        voteChannel.postMessage({ type: 'VOTE', pollId: pollId, optionIndex: optIndex });
+    }
+
+    /* --- 7. UTILITIES --- */
+    function toggleQRModal() { document.getElementById('qr-modal').classList.toggle('hidden'); }
+
+    function openSimulator() {
+        const baseUrl = window.location.href.split('?')[0];
+        const url = myPeerId ? `${baseUrl}?mode=viewer&host=${myPeerId}` : `${baseUrl}?mode=viewer`;
+        window.open(url, "GV_Viewer", "width=375,height=812");
+    }
+
+    function startDataCounter() {
+        let count = 145000000;
+        const el = document.getElementById('data-counter');
+        if(el) setInterval(() => { count += Math.floor(Math.random()*5000); el.innerText = count.toLocaleString(); }, 100);
+    }
+
     function encodeData() {
         const input = document.getElementById('dataInput').value;
-        const binaryOutput = document.getElementById('binaryOutput');
-        const dnaOutput = document.getElementById('dnaOutput');
-
-        if (input.length === 0) {
-            binaryOutput.innerText = "00000000";
-            dnaOutput.innerText = "----";
+        if(!input) {
+            document.getElementById('binaryOutput').innerText = "00000000";
+            document.getElementById('dnaOutput').innerText = "----";
             return;
         }
-
-        let binaryString = "";
-        let dnaString = "";
-
-        for (let i = 0; i < input.length; i++) {
-            let bin = input[i].charCodeAt(0).toString(2);
-            bin = "00000000".substr(bin.length) + bin;
-            binaryString += bin + " ";
-            for (let j = 0; j < bin.length; j += 2) {
-                let pair = bin.substr(j, 2);
-                if (pair === "00") dnaString += "A";
-                else if (pair === "01") dnaString += "C";
-                else if (pair === "10") dnaString += "G";
-                else if (pair === "11") dnaString += "T";
+        let bin = "", dna = "";
+        for(let i=0; i<input.length; i++) {
+            let b = input[i].charCodeAt(0).toString(2).padStart(8,'0');
+            bin += b + " ";
+            for(let j=0; j<b.length; j+=2) {
+                const p = b.substr(j,2);
+                dna += (p==="00"?"A":p==="01"?"C":p==="10"?"G":"T");
             }
-            dnaString += " ";
+            dna += " ";
         }
-        binaryOutput.innerText = binaryString;
-        dnaOutput.innerText = dnaString;
+        document.getElementById('binaryOutput').innerText = bin;
+        document.getElementById('dnaOutput').innerText = dna;
     }
 
-    // --- SLIDE 15: ROI CALCULATOR ---
+    function updateDecay() {
+        const val = document.getElementById('time-slider').value;
+        document.getElementById('year-display').innerText = `YEAR: +${val}`;
+        const hdd = document.getElementById('hdd-item');
+        const tape = document.getElementById('tape-item');
+
+        if(val > 10) { hdd.style.opacity = 0.3; hdd.innerHTML = '💀 HDD <span style="color:#ff0055; font-size:0.8rem">DEAD</span>'; }
+        else { hdd.style.opacity = 1; hdd.innerHTML = '💾 HDD <span style="color:#0aff00; font-size:0.8rem">HEALTHY</span>'; }
+
+        if(val > 30) { tape.style.opacity = 0.3; tape.innerHTML = '🕸️ TAPE <span style="color:#ff0055; font-size:0.8rem">DEAD</span>'; }
+        else { tape.style.opacity = 1; tape.innerHTML = '📼 TAPE <span style="color:#0aff00; font-size:0.8rem">HEALTHY</span>'; }
+    }
+
     function calculateROI() {
         const pb = document.getElementById('pb-input').value;
-
-        const cloudCost = pb * 0.6 * 50; // Million
-        const dnaCost = pb * 5; // Million
+        const cloudCost = pb * 0.6 * 50;
+        const dnaCost = pb * 5;
         const savings = cloudCost - dnaCost;
 
+        document.getElementById('savings-display').innerText = `${savings.toFixed(1)} MILLION`;
         document.getElementById('cloud-cost').innerText = `${cloudCost.toFixed(0)}M`;
         document.getElementById('dna-cost').innerText = `${dnaCost.toFixed(0)}M`;
-        document.getElementById('savings-display').innerText = `${savings.toFixed(1)} MILLION`;
 
-        const maxH = 100;
-        document.getElementById('cloud-bar').style.height = `${maxH}%`;
-        const dnaH = (dnaCost / cloudCost) * 100;
-        document.getElementById('dna-bar').style.height = `${Math.max(dnaH, 2)}%`;
+        document.getElementById('cloud-bar').style.height = '80%';
+        let dnaHeight = (dnaCost / cloudCost) * 80;
+        if(dnaHeight < 5) dnaHeight = 5;
+        document.getElementById('dna-bar').style.height = dnaHeight + '%';
     }
-    calculateROI();
 
-    // --- SLIDE 18: ROADMAP ---
     const milestones = [
-        { title: "PROOF OF CONCEPT", text: "Laboratory scale synthesis. 'Amber Drive' prototype completed. Successful storage and retrieval of 100MB of historic data (Magna Carta, Moon Landing Video)." },
-        { title: "COMMERCIAL PILOT", text: "Partnership with 3 Major Museums. Launch of 'Heritage Vault' service. Synthesis cost reduced by 80% via new Enzymatic Tech." },
-        { title: "GLOBAL STANDARD", text: "Consumer release of DNA Writers. Cloud-to-DNA automated backup services available for Fortune 500. The new standard for Cold Storage." }
+        {
+            title: "PHASE 1: R&D & PROTOTYPE",
+            text: "<ul style='text-align:left; margin-left:20px; line-height:1.6;'><li><strong class='text-cyan'>Goal:</strong> Finalize 10-TB 'DNA-Vault'</li><li><strong class='text-cyan'>Key Milestone:</strong> Error-free retrieval rate > 99.9%</li><li><strong class='text-cyan'>IP:</strong> File 2 core patents to secure lead</li></ul>"
+        },
+        {
+            title: "PHASE 2: PILOT PROGRAMS",
+            text: "<ul style='text-align:left; margin-left:20px; line-height:1.6;'><li><strong class='text-purple'>Goal:</strong> Real-world validation</li><li><strong class='text-purple'>Partners:</strong> 3-5 Key Clients (National Archives / Med Labs)</li><li><strong class='text-purple'>Outcome:</strong> Data proof points at scale</li></ul>"
+        },
+        {
+            title: "PHASE 3: COMMERCIAL SCALE-UP",
+            text: "<ul style='text-align:left; margin-left:20px; line-height:1.6;'><li><strong class='text-green'>Goal:</strong> Storage-as-a-Service Platform</li><li><strong class='text-green'>Infrastructure:</strong> World's first automated DNA Data Center</li><li><strong class='text-green'>Status:</strong> Global Standard for Cold Storage</li></ul>"
+        }
     ];
-
     function showMilestone(index) {
         const points = document.querySelectorAll('.roadmap-point');
-        points.forEach(p => p.classList.remove('active'));
+        points.forEach(p => { p.classList.remove('active'); p.style.boxShadow='none'; });
         points[index].classList.add('active');
-
         const textField = document.getElementById('milestone-text');
         textField.innerHTML = `<h2 class="text-cyan">${milestones[index].title}</h2><p>${milestones[index].text}</p>`;
     }
 
-    updateSlides();
+    function animateSpaceElevator() {
+        const tower = document.getElementById('hdd-tower');
+        const earth = document.getElementById('viz-earth');
+        const sky = document.getElementById('viz-sky');
+        const stars = document.getElementById('viz-stars');
+        const overlay = document.getElementById('viz-overlay');
+
+        const m1 = document.getElementById('mark-burj');
+        const m2 = document.getElementById('mark-everest');
+        const m3 = document.getElementById('mark-space');
+
+        tower.style.height = "0px";
+        earth.style.bottom = "-800px";
+        earth.style.width = "1500px";
+        sky.style.opacity = "0";
+        stars.style.opacity = "0";
+        overlay.style.opacity = "0";
+        m1.style.opacity = "0"; m2.style.opacity = "0"; m3.style.opacity = "0";
+
+        setTimeout(() => {
+            tower.style.transition = "height 3s ease-in-out";
+            tower.style.height = "100px";
+        }, 100);
+
+        setTimeout(() => {
+            earth.style.transition = "all 5s cubic-bezier(0.2, 0.8, 0.2, 1)";
+            earth.style.bottom = "-100px";
+
+            sky.style.opacity = "1";
+
+            tower.style.height = "450px";
+        }, 1500);
+
+        setTimeout(() => { m1.style.opacity = "1"; }, 2000);
+        setTimeout(() => { m1.style.opacity = "0"; m2.style.opacity = "1"; }, 3500);
+
+        setTimeout(() => {
+            m2.style.opacity = "0";
+            m3.style.opacity = "1";
+            stars.style.opacity = "1";
+            tower.style.width = "20px";
+        }, 5000);
+
+        setTimeout(() => {
+            overlay.style.opacity = "1";
+        }, 6000);
+    }
 </script>
 </body>
 </html>
